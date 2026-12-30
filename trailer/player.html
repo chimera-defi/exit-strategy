@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b28">
+<title>Take the chair · Exit Strategy</title>
+<meta name="description" content="Stop this chase through San Francisco and take the wheel. Every frame of the trailer can turn into a playable JPG.">
+<style>/*THEATER*/</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo">Exit Strategy</div>
+ <p class="edition"><i></i> PLAYABLE TRAILER</p>
+</header>
+<section class="hero">
+ <h1>Take the <em>chair.</em></h1>
+ <p>Stop the film anywhere. Drive from that moment or send a friend a playable JPG.</p>
+</section>
+<div class="layout">
+ <section class="theatre" aria-label="Playable film">
+  <div class="screen">
+   <video id="film" playsinline preload="auto" disablepictureinpicture src="MOVIEFILE" aria-label="Exit Strategy gameplay"></video>
+   <button id="surface" aria-label="Play the trailer"><img id="cover" src="COVERFILE" alt=""><b id="premiere"><svg viewBox="0 0 24 24"><path d="M5 2L22 12L5 22Z"/></svg>Play film</b></button>
+   <span id="playing" hidden></span>
+  </div>
+  <div class="transport">
+   <button id="motion" aria-label="Play" title="Play or pause (Space)">
+    <svg id="playIcon" viewBox="0 0 24 24"><path d="M5 2L22 12L5 22Z"/></svg>
+    <svg id="pauseIcon" viewBox="0 0 24 24" hidden><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg>
+   </button>
+   <div class="rail">
+    <div id="track"><i></i><i></i><i></i></div>
+    <input id="scrub" type="range" min="0" max="861" value="0" aria-label="Film position">
+   </div>
+   <output id="time" for="scrub">0:00 / 0:29</output>
+   <button id="sound" title="Mute or unmute (M)" aria-label="Mute">
+    <svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+      <path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9L22 15M22 9L16 15" hidden/></g></svg>
+   </button>
+  </div>
+  <div class="buttons">
+   <button id="jump" title="Take the chair (J)">Drive now <svg viewBox="0 0 26 24"><path d="M1 10H17L11 4L15 1L26 12L15 23L11 20L17 14H1Z"/></svg></button>
+   <button id="print" title="Save this frame as a playable JPG">
+    <svg viewBox="0 0 24 24"><path d="M10 1h4v11l4-4 3 3-9 9-9-9 3-3 4 4zM2 21H22V24H2Z"/></svg>
+    Save JPG</button>
+  </div>
+  <div class="share">
+   <p id="notice" role="status">Send the JPG as a file to keep the controls inside.</p>
+   <button id="link" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path fill="none" d="M10 7L13 4A5 5 0 0120 11L17 14M14 17L11 20A5 5 0 014 13L7 10M8 16L16 8"/></svg>Copy link to frame</button>
+  </div>
+  <input id="address" type="text" aria-label="Link to this frame" hidden readonly>
+ </section>
+ <aside>
+  <h2>Jump to a scene</h2>
+  <div id="cuts">CHAPTERS</div>
+ </aside>
+</div>
+<footer><span>Exit Strategy</span><span>San Francisco <i>✦</i> Three levels</span></footer>
+</main>
+<section id="game" aria-label="Drive the film" hidden>
+ <nav><button id="back">‹ Film</button><span id="hint"></span></nav>
+ <div id="stage"><div id="wait" role="status">Loading the chase…</div></div>
+</section>
+<script id="edit" type="application/json">TIMELINE</script>
+<script id="packed" type="text/plain">PACKEDGAME</script>
+<script>/*PERFORMANCE*/</script>
+</body></html>

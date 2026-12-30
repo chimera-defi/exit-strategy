@@ -1,0 +1,24 @@
+#speech{
+ position:fixed;bottom:calc(7vh + var(--low));left:50%;transform:translateX(-50%);
+ color:white;pointer-events:none;z-index:4;max-width:min(88vw,760px);width:max-content;text-align:center;
+ font:700 clamp(14px,1.3vw,23px)/1.28 Arial,sans-serif;letter-spacing:-.02em;
+ background:rgb(8 22 32 / 93%);border-radius:4px;border-left:4px solid var(--mint);padding:.44em .9em;
+ box-shadow:0 3px 10px #020f1988;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#speech[data-actor=Pip]{border-left-color:var(--sun)}
+#speaker{color:var(--mint);margin-right:.48em;font:var(--sport);font-size:1.13em;text-transform:uppercase}
+#speech[data-actor=Pip] #speaker{color:var(--sun)}
+#chatter{font-size:clamp(16px,1.45vw,22px);margin-top:1.15em;color:var(--mint)}
+body:is([data-state=menu],[data-state=boot],[data-state=pause],[data-state=film],[data-state=choice]) #speech{display:none}
+body.onClock #speech{bottom:calc(15vh + var(--low))}
+@media (max-aspect-ratio:1/1){
+ #speech{bottom:auto;top:calc(var(--up) + 108px);font-size:clamp(11px,3.2vw,17px);max-width:92vw;padding:.4em .8em}
+ body.roaming #speech{top:calc(var(--up) + 108px)}
+ body.onClock #speech{top:auto;bottom:calc(16.4vh + var(--low))}
+ body[data-state=end] #speech{top:calc(var(--up) + 5.5vh)}
+ #chatter{margin-top:.64em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ #chatter{margin-top:.5em;position:absolute;right:var(--edge);bottom:var(--low)}
+ #speech{bottom:calc(var(--low) + 54px);font-size:13px;max-width:74vw}
+}

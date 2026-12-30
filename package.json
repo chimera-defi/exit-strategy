@@ -1,0 +1,23 @@
+{
+  "name": "exit-strategy",
+  "version": "1.0.0",
+  "description": "A physics chase down the hills of San Francisco.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
+    "dev": "node scripts/build.mjs --dev"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "6.0.1",
+    "mediabunny": "1.66.8",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
