@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <title>Exit Strategy • Runway Capital</title>
 <meta name="description" content="A rocket chair, five cofounders and 60 seconds of runway. A downhill chase for the last ferry out of San Francisco.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chimericlabs.xyz/games/play/exit-strategy/">
+<meta property="og:title" content="Exit Strategy">
+<meta property="og:description" content="Race a rocket chair through San Francisco. Pick up the team and catch the last ferry.">
+<meta property="og:image" content="https://chimericlabs.xyz/games/shots/exit-strategy-run.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="A train of office chairs racing downhill at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Exit Strategy">
+<meta name="twitter:description" content="Race a rocket chair through San Francisco. Pick up the team and catch the last ferry.">
+<meta name="twitter:image:alt" content="A train of office chairs racing downhill at sunset">
+<meta name="twitter:image" content="https://chimericlabs.xyz/games/shots/exit-strategy-run.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#11202d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23ff581e'/%3E%3Cpath fill='%23fff7de' d='M18 10H56L53 21H32L30 28H48L45 37H28L26 43H48L44 54H6Z'/%3E%3C/svg%3E">
@@ -38,7 +51,7 @@
  <button id="worlds" hidden title="Cross the bay (V)"><svg viewBox="0 0 24 24"><path d="M12 2v3M5 11V5h14v6M1.5 12.5 12 9l10.5 3.5L19 19l-7 2-7-2Z"/><path d="M12 9v12"/></svg><span>Worlds</span></button>
  <button id="lens" title="Camera (C)" aria-label="Change camera"><svg><use href="#camera"/></svg></button>
  <button id="volume" title="Sound (M)" aria-label="Mute"><svg><use href="#sound"/></svg></button>
- <button id="hold" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+ <button id="hold" title="Menu (B or Esc)"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Menu</button>
 </div>
 <section id="lastCall">
  <div class="dispatch">
@@ -52,23 +65,22 @@
   <div><button id="watchMiss" class="link">Watch miss</button><button id="editStart" class="link">Edit start</button><button id="fullGame" class="link">Full game</button></div>
  </div>
 </section>
-<main id="start">
+<main id="street">
  <div class="branding">
   <div class="flag"><i></i> San Francisco &nbsp; / &nbsp; 5:59 PM</div>
   <h1 class="wordmark"><em>EXIT</em><strong>STRATEGY</strong></h1>
  </div>
- <div id="brief">
-  <p id="premise">Your startup has 60 seconds of runway.</p>
-  <p id="objective">Hire <b>3 cofounders.</b> Catch the ferry.</p>
-  <div id="challenger" hidden><span id="rival"></span> <button class="link" id="watchRival">Their trailer</button></div>
+ <div id="streetBrief">
+  <p id="streetPremise">60 seconds to the ferry.</p>
+  <p id="streetObjective">Hire <b>3 cofounders</b> on the way.</p>
+  <div id="streetChallenger" hidden><span id="streetRival"></span> <button class="link" id="streetWatch">Their trailer</button></div>
   <div class="actions">
-   <button id="go" class="cta"><span id="goTitle">Play</span> <svg><use href="#next"/></svg></button>
-   <div class="more"><button id="goSeriesB" class="link">Series B</button><button id="goDemoDay" class="link">Demo Day</button><button id="moreModes" class="link" aria-expanded="false" aria-controls="stuntDeck">More</button></div>
+   <button id="streetGo" class="cta"><span id="streetTitle">Play</span> <svg><use href="#next"/></svg></button>
   </div>
  </div>
- <div id="how">
+ <div id="streetHow">
   <span class="pad">Stick to steer &nbsp; • &nbsp; A boost &nbsp; • &nbsp; B drift</span>
-  <span class="desktop"><kbd>←</kbd><kbd>→</kbd> Steer &nbsp; <kbd>Space</kbd> Boost &nbsp; <kbd>↓</kbd> Drift</span>
+  <span class="desktop"><kbd>←</kbd><kbd>→</kbd> Steer &nbsp; <kbd>Space</kbd> Boost &nbsp; <kbd>↓</kbd> Drift &nbsp; <kbd>B</kbd> Menu</span>
   <span class="touch">Drag to steer &nbsp; • &nbsp; Hold the bolt to boost</span>
  </div>
 </main>
@@ -150,7 +162,7 @@
   <div class="flag"><i></i> Hostile takeover</div>
   <h2 id="champ"></h2>
   <p id="decision"></p><div id="scores"></div>
-  <div class="actions"><button id="rematch" class="cta">Rematch <svg><use href="#restart"/></svg></button><button id="duelCut" class="link tape">Trailer</button><button id="duelReplay" class="link">Replay</button><button id="versusHome" class="link">Title</button></div>
+  <div class="actions"><button id="rematch" class="cta">Rematch <svg><use href="#restart"/></svg></button><button id="duelCut" class="link tape">Trailer</button><button id="duelReplay" class="link">Replay</button><button id="versusHome" class="link">Menu</button></div>
  </div>
 </section>
 <div id="speech" hidden><b id="speaker"></b><span id="words"></span></div>
@@ -162,7 +174,8 @@
   <p class="controls pad" id="padHow">Stick to steer · A boost · B drift · X camera</p>
   <p class="controls desktop" id="keys">← → or A D to steer &nbsp; • &nbsp; Space to boost<br>↓ or S to drift &nbsp; • &nbsp; C for camera &nbsp; • &nbsp; R to retry</p>
   <p class="controls touch" id="fingers">Drag left or right to steer.<br>Hold the bolt for a burst of speed.</p>
-  <div class="actions"><button id="resume" class="cta">Resume <svg><use href="#next"/></svg></button><button id="reset" class="link">Restart</button><button id="quit" class="link">Title</button></div>
+  <div class="actions"><button id="resume" class="cta">Resume <svg><use href="#next"/></svg></button><button id="reset" class="link">Restart</button><button id="quit" class="link">Menu</button></div>
+  <button id="pauseBack" class="link">Back to paused menu</button>
   <button id="fromPause" class="link" title="Photo mode (O)"><svg><use href="#camera"/></svg> Photo mode</button>
   <button id="chatter" class="link">Radio · On</button>
  </div>
@@ -173,7 +186,7 @@
   <h2 id="headline"></h2>
   <p id="punchline"></p>
   <div id="invoice"></div>
-  <div class="actions"><button id="retry" class="cta">Go again <svg><use href="#restart"/></svg></button><button id="seriesB" class="link" hidden>Series B »</button><button id="demoDay" class="link" hidden>Demo Day »</button><button id="rideBlue" class="link" hidden>Whale ride »</button><button id="cut" class="link tape">Trailer</button><button id="replay" class="link">Replay</button><button id="home" class="link">Title</button></div>
+  <div class="actions"><button id="retry" class="cta">Go again <svg><use href="#restart"/></svg></button><button id="seriesB" class="cta advance" hidden>Continue · Series B <svg><use href="#next"/></svg></button><button id="demoDay" class="cta advance" hidden>Continue · Demo Day <svg><use href="#next"/></svg></button><button id="nextBell" class="cta advance" hidden>Bonus · Going Public <svg><use href="#next"/></svg></button><button id="rideBlue" class="link" hidden>Whale ride »</button><button id="cut" class="link tape">Trailer</button><button id="replay" class="link">Replay</button><button id="home" class="link">Menu</button></div>
   <div class="extras"><button id="photo" class="link">Team photo ↓</button><button id="playFrame" class="link">Playable JPG</button><a id="lesson" href="https://chimericlabs.xyz/games/play/exit-strategy/fifth-chair/" target="_blank" rel="noopener" class="link" hidden>Practice swing ↗</a><button id="share" class="link">Copy code</button></div>
   <p id="notice" role="status"></p>
  </div>
@@ -235,15 +248,47 @@
  </div>
 </dialog>
 <div id="transit" hidden><div class="flag"><i></i> Now arriving</div><h2 id="landfall"></h2></div>
-<dialog id="manifest" aria-label="Island map and passport">
+<dialog id="manifest" aria-label="Exit Strategy menu and passport">
  <header><div class="flag"><i></i> Bay crossings</div>
   <nav aria-label="Choose a destination">
+   <button id="tabHome" aria-pressed="false" aria-controls="departureHall rack">Menu</button>
    <button id="tabChart" aria-pressed="true" aria-controls="ferryBook">Map</button>
-   <button id="tabTickets" aria-pressed="false" aria-controls="rack">Tickets</button>
+   <button id="tabTickets" aria-pressed="false" aria-controls="rack">Tickets<span id="ticketCount"></span></button>
   </nav>
-  <button class="link" id="trip" hidden>Save / Load</button>
+  <div id="menuTools"></div>
+  <button class="link" id="trip" title="Save or load your passport" hidden>Save<span> / Load</span></button>
   <button class="link" id="closePassport">Sea ×</button>
  </header>
+ <div id="crossingProblem" role="status"></div>
+ <div id="departureHall">
+<main id="start">
+ <img id="breach" alt="">
+ <div class="branding">
+  <div class="flag"><i></i> <span id="departureLabel">San Francisco Bay</span></div>
+  <h1 class="wordmark"><em>EXIT</em><strong>STRATEGY</strong></h1>
+ </div>
+ <div id="brief">
+  <p id="premise">60 seconds to the ferry.</p>
+  <p id="objective">Hire <b>3 cofounders</b> on the way.</p>
+  <div id="challenger" hidden><span id="rival"></span> <button class="link" id="watchRival">Their trailer</button> <button class="link" id="paste">Clear ghost</button></div>
+  <div class="actions">
+   <button id="go" class="cta"><span id="goTitle">Play</span> <svg><use href="#next"/></svg></button>
+   <button id="restartRun" class="link" hidden>Restart</button>
+  </div>
+  <button id="pauseControls" class="link" hidden>Controls &amp; radio</button>
+ </div>
+ <div id="how">
+  <span class="pad">Stick to steer &nbsp; • &nbsp; A boost &nbsp; • &nbsp; B drift</span>
+  <span class="desktop"><kbd>←</kbd><kbd>→</kbd> Steer &nbsp; <kbd>Space</kbd> Boost &nbsp; <kbd>↓</kbd> Drift &nbsp; <kbd>B</kbd> Menu</span>
+  <span class="touch">Drag to steer &nbsp; • &nbsp; Hold the bolt to boost</span>
+ </div>
+ <button id="blueHome">Whale run <svg><use href="#next"/></svg></button>
+</main>
+  <section id="bayMap" aria-label="Sea map">
+   <button id="sailHome">Sail the bay <svg><use href="#next"/></svg></button>
+  </section>
+ </div>
+ <div id="sections" role="group" aria-label="Jump to a section"></div>
  <section id="rack" aria-label="All tickets" hidden>
   <div id="sortStops">
    <button id="anywhere" aria-pressed="true">All</button>
@@ -311,6 +356,22 @@
   <div id="printHelp" role="status"></div>
  </div>
 </dialog>
+<dialog id="shareRide" aria-labelledby="photoTitle">
+ <div>
+  <header><h3 id="photoTitle">Share your run</h3><button id="backToResults" class="link" autofocus>Back</button></header>
+  <canvas id="sharePicture" role="img" width="1200" height="900"></canvas>
+  <div class="shareTools" role="group" aria-label="Share this run">
+   <button id="sendPicture" hidden>Share photo…</button>
+   <button id="copyPicture" hidden>Copy picture</button>
+   <a id="postX" target="_blank" rel="noopener noreferrer">Share on X ↗</a>
+   <a id="savePicture" download>Save JPG ↓</a>
+   <button id="copyRide">Copy game link</button>
+   <button id="shareRace" hidden>Copy race challenge</button>
+  </div>
+  <input type="text" id="shareURL" readonly aria-label="Game link" hidden>
+  <p id="shareStatus" role="status" aria-live="polite"></p>
+ </div>
+</dialog>
 <dialog id="raceDialog">
  <form method="dialog">
   <h3>Race a ghost</h3>
@@ -319,11 +380,5 @@
   <p id="feedback" role="status"></p>
  </form>
 </dialog>
-<div id="stuntDeck">
- <button id="free" class="link">Free ride</button><button id="contest" class="link">Head to head</button>
- <button id="goPublic" class="link">Going Public</button>
- <button id="watchStunt" class="link"><svg viewBox="0 0 22 22"><path d="M4 2 20 11 4 20Z" fill="currentColor" stroke="none"/></svg> Stunt reel</button>
- <button id="paste" class="link">Race a ghost</button>
-</div>
 <script>/* GAME */</script>
 </body></html>

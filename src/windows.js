@@ -31,93 +31,122 @@ const add=(el,tag,label)=>{
  return node
 }
 
-export function ticketRack({catalogue,image,visits,door,pick}){
+export function ticketRack({catalogue,image,visits,door,pick,entries,start,fallback,switchView}){
  const got=id=>visits.includes(canonical(id))||visits.includes(id)
- const rack=$('rack'),book=$('ferryBook'),menu=$('manifest')
+ const rack=$('rack'),book=$('ferryBook'),menu=$('manifest'),cards=$('tickets')
  const filters=['anywhere','unseen','atDock']
- const tickets=[]
+ const pool=new Map()
  let choice,active=0,scroll=0
  const here=id=>door(id)===door(choice.id)
  const count=fn=>catalogue.reduce((n,d)=>n+Number(fn(d.id)),0)
- function fill(){
-  const cards=$('tickets')
-  for(const [i,d] of catalogue.entries()){
-   const dock=door(d.id)
-   const card=add(cards,'button','')
-   card.dataset.stop=d.id
-   card.style.setProperty('--swatch',dock?.color??'#79ffe0')
-   card.setAttribute('aria-label',d.title+(got(d.id)?', visited':''))
-   const photo=image(d.id)
-   if(photo){
-    const pic=add(card,'img','')
-    pic.alt='';pic.loading='lazy'
-    pic.src=photo
-    pic.onerror=()=>pic.hidden=true
-   }else{
-    const code=add(card,'strong',String(i+1).padStart(2,'0'))
-    code.setAttribute('aria-hidden','true')
-   }
-   const number=add(card,'small',(got(d.id)?'✓  ':'')+String(i+1).padStart(2,'0'))
-   number.classList.toggle('checked',got(d.id))
-   add(card,'span',d.title)
-   card.title=d.hint
-   card.onclick=()=>choose(d.id)
-   tickets.push({card,id:d.id,number,i})
+ function paint(img,key){
+  const photo=image(key)||fallback(key)
+  if(img.dataset.art===key)return
+  img.dataset.art=key
+  img.onerror=()=>{
+   img.onerror=null
+   img.src=fallback(key)
   }
+  img.src=photo
  }
- function switchMode(grid){
+ function card(d,i,home){
+  let c=pool.get(d.id)
+  if(!c){
+   const button=document.createElement('button')
+   button.dataset.stop=d.id
+   button.style.setProperty('--swatch',door(d.id)?.color??'#79ffe0')
+   const img=add(button,'img','')
+   img.alt='';img.loading='lazy'
+   c={button,img,small:add(button,'small',''),span:add(button,'span',''),hint:add(button,'p','')}
+   pool.set(d.id,c)
+  }
+  const {button,small,span,hint,img}=c
+  const visited=got(d.id)
+  button.hidden=false
+  if(home)button.dataset.section=d.section
+  else delete button.dataset.section
+  button.onclick=()=>home?start(d.id):choose(d.id)
+  button.setAttribute('aria-label',d.title+(visited?', visited':'')+(home?'. '+d.hint:''))
+  small.classList.toggle('checked',visited)
+  show(small,(visited?'✓  ':'')+String(i+1).padStart(2,'0'))
+  show(span,d.title)
+  show(hint,d.hint)
+  hint.hidden=!home
+  if(home)button.removeAttribute('title')
+  else button.title=d.hint
+  paint(img,d.art??d.id)
+  return button
+ }
+ function renderHome(){
+  const nodes=[]
+  let last
+  entries.forEach((entry,i)=>{
+   if(entry.section!==last){
+    const title=document.createElement('h3')
+    title.className='sectionTitle'
+    title.textContent=last=entry.section
+    nodes.push(title)
+   }
+   nodes.push(card(entry,i,true))
+  })
+  cards.replaceChildren(...nodes)
+ }
+ function switchMode(view){
+  const grid=view!=='map'
   rack.hidden=!grid
   book.hidden=grid
   $('stampBook').hidden=grid
-  $('tabChart').setAttribute('aria-pressed',String(!grid))
-  $('tabTickets').setAttribute('aria-pressed',String(grid))
+  menu.dataset.view=view
+  switchView(view)
+  $('tabHome').setAttribute('aria-pressed',String(view==='home'))
+  $('tabChart').setAttribute('aria-pressed',String(view==='map'))
+  $('tabTickets').setAttribute('aria-pressed',String(view==='tickets'))
   menu.scrollTop=grid?scroll:0
  }
  function list(n=active,reset=false){
-  if(!tickets.length)fill()
   if(reset||n!==active)scroll=0
   active=n
   for(const [i,key] of filters.entries())$(key).setAttribute('aria-pressed',String(n===i))
   show($('unseen'),'Unvisited · '+count(id=>!got(id)))
   let total=0
-  tickets.forEach(({card,id,number,i})=>{
-   number.classList.toggle('checked',got(id))
-   show(number,(got(id)?'✓  ':'')+String(i+1).padStart(2,'0'))
-   card.setAttribute('aria-label',catalogue[i].title+(got(id)?', visited':''))
-   card.hidden=n===1?got(id):n===2?!here(id):false
-   if(!card.hidden)total++
+  const tickets=catalogue.map((d,i)=>{
+   const button=card(d,i,false)
+   button.hidden=n===1?got(d.id):n===2?!here(d.id):false
+   if(!button.hidden)total++
+   return button
   })
+  if(menu.dataset.view!=='tickets')cards.replaceChildren(...tickets)
   $('allSeen').hidden=!!total
-  switchMode(true)
+  switchMode('tickets')
  }
  function choose(id){
   if(!rack.hidden)scroll=menu.scrollTop
   pick(id)
-  switchMode(false)
+  switchMode('map')
   $('instant').focus({preventScroll:true})
   if($('instant').getBoundingClientRect().bottom>menu.getBoundingClientRect().bottom)
    $('instant').scrollIntoView({block:'end'})
  }
  function feature(d){
   choice=d
-  const pic=image(d.id)
-  $('stubArt').hidden=!pic
-  if(pic){
-   const el=$('stubArt').firstElementChild
-   el.onerror=()=>$('stubArt').hidden=true
-   el.src=pic
-  }
+  $('stubArt').hidden=false
+  paint($('stubArt').firstElementChild,d.id)
   show($('atDock'),'This pier · '+count(here))
  }
- show($('tabTickets'),'Tickets · '+catalogue.length)
+ show($('ticketCount'),' · '+catalogue.length)
  filters.forEach((key,i)=>$(key).onclick=()=>list(i,true))
  $('surprise').onclick=()=>{
   const fresh=catalogue.filter(d=>!got(d.id)&&d.id!==choice.id)
   const bag=fresh.length?fresh:catalogue.filter(d=>d.id!==choice.id)
   choose(bag[Math.floor(Math.random()*bag.length)]?.id??choice.id)
  }
- $('tabChart').onclick=()=>{if(!rack.hidden)scroll=menu.scrollTop;switchMode(false)}
+ $('tabChart').onclick=()=>{if(menu.dataset.view==='tickets')scroll=menu.scrollTop;switchMode('map')}
  $('tabTickets').onclick=()=>list()
  $('stubArt').onclick=$('boardAt').onclick=()=>list(2,true)
- return {feature,map(){active=scroll=0;switchMode(false)}}
+ return {
+  feature,
+  map(){active=scroll=0;switchMode('map')},
+  home(){scroll=0;renderHome();switchMode('home')},
+  list
+ }
 }

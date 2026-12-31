@@ -227,3 +227,9 @@ body.connected #atlas .pageHead .link{white-space:nowrap}
  #birdGo{font-size:17px;line-height:1;white-space:normal;flex:0 0 99px;padding-inline:5px}
 }
 @media(max-width:357px){#birdPass svg{display:none}}
+@media(max-aspect-ratio:1/1){
+ .sailing #tip{bottom:calc(var(--low) + 124px);font-size:clamp(15px,4vw,17px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .sailing #tip{bottom:calc(var(--low) + 100px);font-size:clamp(15px,2.1vw,17px)}
+}

@@ -1,3 +1,4 @@
+import {courseFor,nextRide} from './results.js'
 const SCORES='https://share.chimericlabs.xyz/games/scores/v1'
 const BODY_LIMIT=24*1024
 const COURSES={
@@ -137,6 +138,71 @@ dialog.podium[open]{display:flex}
 #result.sr .sr-more #rideBlue{color:var(--mint);border-bottom-color:var(--mint);font-size:12px!important}
 #result.sr #notice{font-size:10px;margin:5px 0 0;min-height:0;color:#68ffbf}
 #result.sr .extras{display:none}
+/* Group navigation and sharing above the optional tools. */
+#result.sr [hidden],#shareRide [hidden]{display:none!important}
+#result.sr{padding:calc(65px + env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));align-items:flex-start;overscroll-behavior:contain}
+#result.sr>div.sr-card{width:min(96vw,410px);max-height:none;height:auto;overflow:visible;padding:12px 14px;flex-shrink:0}
+#result.sr .sr-shot{aspect-ratio:16/9;flex-shrink:0}
+#result.sr .sr-shot canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+#result.sr .sr-stamp b{font-size:22px}
+#result.sr .sr-stamp small{font-size:9px}
+#result.sr .flag{font-size:11px}
+#result.sr #punchline{font-size:13px}
+#result.sr .actions{grid-template-columns:1.55fr 1fr;gap:10px;margin:4px 0 10px}
+#result.sr .actions button.advance{grid-column:auto!important;min-height:46px;justify-content:center;margin:0;padding:8px 5px;gap:5px;color:#051b28!important;font:italic 900 clamp(15px,4.65vw,20px)/1 Barlow,Impact,sans-serif;background:var(--mint);box-shadow:0 3px 0 #108372,0 0 18px #47ebb73b;border:0;transform:skewX(-6deg);border-radius:7px;letter-spacing:0}
+#result.sr .actions button.advance:hover{background:var(--milk)}
+#result.sr .actions .advance svg{width:18px;height:16px}
+#result.sr .actions:has(#share[hidden]){grid-template-columns:1fr}
+#result.sr .actions #share{font-size:clamp(15px,4.4vw,19px);white-space:nowrap}
+#result.sr .sr-more{gap:2px 12px;align-items:center;margin-bottom:0}
+#result.sr .sr-more :is(.link,button),#result.sr .sr-more #retry{box-shadow:none;min-height:29px;padding:5px 0;font:750 11px/1.2 Arial,sans-serif;white-space:nowrap;letter-spacing:.04em;border-bottom:1px solid #ff92314d;border-radius:0;color:#f5dfc5}
+#result.sr .sr-more #retry{color:var(--sun)}
+#result.sr .sr-more #retry svg{display:none}
+#result.sr #notice{font-size:12px}
+#result.sr button:focus-visible,#shareRide :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-height:695px){
+ #result.sr .sr-shot{height:min(24vh,145px);aspect-ratio:auto}
+ #result.sr .sr-shot canvas{object-position:50% 38%}
+ #result.sr>div.sr-card{padding:8px 10px}
+ #result.sr .sr-amount{font-size:36px}
+ #result.sr #headline{font-size:32px}
+ #result.sr .actions{margin-top:0}
+ #result.sr .sr-more{gap:2px 9px}
+}
+@media(min-aspect-ratio:6/5) and (max-height:620px){
+ #result.sr{padding:48px 12px 8px}
+ #result.sr>div.sr-card{width:min(97vw,770px);max-width:none;padding:12px 14px;display:grid;grid-template-columns:.84fr 1fr;gap:1px 15px}
+ #result.sr .sr-card>*{grid-column:2}
+ #result.sr .sr-card .sr-shot{grid-column:1;grid-row:1/8;height:100%;margin:0;aspect-ratio:auto;min-height:180px}
+ #result.sr .sr-shot canvas{position:absolute;inset:0}
+ #result.sr .flag,#result.sr #notice,#result.sr .sr-val small{display:none}
+ #result.sr .sr-amount{font-size:32px}
+ #result.sr .sr-more :is(.link,button),#result.sr .sr-more #retry{min-height:25px}
+ #result.sr .actions .advance{font-size:17px}
+ #result.sr .actions #share{font-size:16px}
+}
+#shareRide{padding:0;width:min(94vw,470px);max-width:none;max-height:94dvh;border:1px solid #ffb237;border-radius:16px;background:#101d2e;color:#fff4d5;box-shadow:0 24px 80px #000b;overscroll-behavior:contain}
+#shareRide>div{padding:16px;display:grid;gap:12px}
+#shareRide header,#shareRide .shareTools{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:9px}
+#shareRide h3{font:italic 900 28px/1 Barlow,Impact,sans-serif;text-transform:uppercase;color:#ffcd54;margin:0}
+#shareRide canvas{width:100%;height:auto;display:block;border-radius:7px}
+#shareRide .shareTools>*{margin:0;display:flex;align-items:center;justify-content:center;flex:1 0 38%;padding:9px 5px;min-height:43px;letter-spacing:.01em;text-transform:uppercase;font:italic 900 18px/1 Barlow,Impact,sans-serif;text-align:center;background:#213345;border:1px solid #547087;border-radius:6px;cursor:pointer;color:#fff6dc;touch-action:manipulation;text-decoration:none}
+#shareRide #sendPicture{flex-basis:100%;background:var(--mint);color:#052633}
+#shareRide #postX{background:#060b10;color:#fff;border-color:#97a2af}
+#shareRide #copyPicture{background:var(--sun);color:#051523;border:0}
+#shareRide .shareTools a:not([href]){pointer-events:none;opacity:.45}
+#shareRide .shareTools>*:hover{filter:brightness(1.18)}
+#shareRide #shareStatus{margin:0;color:#d1e2e9;font-size:14px;line-height:1.3;text-align:center}
+#shareURL{box-sizing:border-box;width:100%}
+@media(max-height:510px) and (orientation:landscape){
+ #shareRide{width:min(95vw,820px)}
+ #shareRide>div{grid-template-columns:1fr 1fr;gap:9px}
+ #shareRide>div>*{grid-column:2}
+ #shareRide #sharePicture{grid-column:1;grid-row:1/5;align-self:center}
+ #shareRide .shareTools>*{min-height:36px;font-size:16px}
+}
+#result.sr>div.sr-card,#result.sr .sr-card>*:not(button),#shareRide>div,#shareRide canvas,#shareRide #shareStatus{touch-action:pan-y}
+#shareRide input{user-select:text;-webkit-user-select:text}
 @keyframes srSlam{0%{opacity:0;transform:rotate(-18deg) scale(3.2)}55%{opacity:1;transform:rotate(-7deg) scale(.9)}75%{transform:rotate(-7deg) scale(1.06)}100%{opacity:1;transform:rotate(-7deg) scale(1)}}
 @keyframes srCardIn{0%{opacity:0;transform:translateY(14px) scale(.97)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#result.sr>div.sr-card,#result.sr .sr-stamp.slam{animation:none}}
@@ -159,35 +225,66 @@ function injectStyles(){
  const host=d.head||d.documentElement||d.body
  if(host)host.appendChild(style)
 }
-let shot=null,shotGame=null,shotCanvas=null,countRaf=0
-export function snapshot(g,ending,canvas){
- if(!g)return
- if(g.phase==='run'){
-  if(shotGame){shotGame=null;shot=null}
-  return
+// Keep a single decoded, origin-clean frame. Encoding is deferred until the
+// player asks for a share, so the landing never stalls for a JPEG.
+let shotGame=null,shownGame=null,shotCanvas=null,countRaf=0
+function bindShot(fig,g){
+ const preview=fig.querySelector('canvas')
+ const same=shotGame===g&&!!shotCanvas
+ preview.hidden=!same
+ if(same&&preview!==shotCanvas)preview.replaceWith(shotCanvas)
+ if(same)shotCanvas.hidden=false
+ fig.classList.toggle('has-shot',same)
+}
+export function finishCrop(g,sw,sh,camera,kit){
+ const cw=960,ch=600
+ // Frame the rendered riders, including the last hire. Side streets, missed
+ // jumps and the ferry put the team at different heights in the portrait view.
+ let focusX=.5,focusY=g.track?.395:.29
+ if(camera&&kit&&!g.ipo){
+  const points=[0,...g.line.map(h=>h.index)].map(i=>{
+   const p=kit[i].root.position.clone()
+   p.y+=1.02
+   return p.project(camera)
+  }).filter(p=>Math.abs(p.x)<1.16&&Math.abs(p.y)<1.16&&p.z<1)
+  if(points.length){
+   const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
+   focusX=.5+(Math.min(...xs)+Math.max(...xs))*.25
+   focusY=.5-(Math.min(...ys)+Math.max(...ys))*.25
+  }
  }
- if(g.phase!=='end'||shotGame===g||ending<.98||ending>1.4||!canvas||!canvas.width)return
- shotGame=g
+ const w=Math.min(sw,sh*cw/ch),h=w*ch/cw
+ const x=Math.max(0,Math.min(sw-w,sw*focusX-w*.5))
+ const y=Math.max(0,Math.min(sh-h,sh*focusY-h*.51))
+ return {sw,sh,x,y,w,h}
+}
+export function snapshot(g,ending,canvas,camera,kit){
+ if(!g)return
+ if(g.phase==='run'){shotGame=null;shownGame=null;return}
+ if(g.phase!=='end'||shotGame===g||ending<1.215||!canvas?.width||!canvas.height)return
  try{
-  const cw=640,ch=400
-  shotCanvas??=doc().createElement('canvas')
-  if(shotCanvas.width!==cw)shotCanvas.width=cw
-  if(shotCanvas.height!==ch)shotCanvas.height=ch
+  const cw=960,ch=600
+  if(!shotCanvas){
+   shotCanvas=make('canvas','sr-img')
+   shotCanvas.width=cw;shotCanvas.height=ch
+   shotCanvas.setAttribute('role','img')
+   shotCanvas.setAttribute('aria-label','Your finish')
+  }
   const ctx=shotCanvas.getContext('2d')
   const sw=canvas.width,sh=canvas.height
-  const band=Math.min(sh,sw*ch/cw)
-  // The finish camera stands the team in the upper third; keep faces, lose floor.
-  const sy=Math.max(0,Math.min(sh-band,sh*.275-band*.5))
-  ctx.drawImage(canvas,0,sy,sw,band,0,0,cw,ch)
-  shot=shotCanvas.toDataURL('image/jpeg',.82)
- }catch{shot=null}
+  const {x,y,w,h}=finishCrop(g,sw,sh,camera,kit)
+  ctx.drawImage(canvas,x,y,w,h,0,0,cw,ch)
+  shotGame=g
+  // A low frame rate can jump directly from the landing to the card.
+  if(shownGame===g)bindShot(doc().querySelector('#result .sr-shot'),g)
+ }catch{shotGame=null}
 }
 function stampFor(g){
- if(g.outcome==='landed'||g.outcome==='public')return ['#1','TOP EXIT']
+ if(g.outcome==='landed'||g.ipo?.result==='public')return ['CLEAR',courseFor(g).name.toUpperCase()]
  if(g.outcome==='solo')return ['DNF','NO CREW']
  if(g.outcome==='missed'||g.outcome==='late')return ['DNF','MISSED']
  if(g.outcome==='swim'||g.outcome==='private')return ['OUT','WIPED']
- return ['#1','EXIT']
+ return ['DNF','TRY AGAIN']
 }
 export function decorateResult(g){
  if(!g||typeof document==='undefined')return
@@ -201,8 +298,7 @@ export function decorateResult(g){
  if(!fig){
   fig=make('figure','sr-shot')
   const fb=make('span','sr-fallback','Exit Strategy')
-  const img=make('img','sr-img')
-  img.alt='Best moment'
+  const img=make('canvas','sr-img')
   img.hidden=true
   const stamp=make('div','sr-stamp')
   stamp.append(make('b',null,'#1'),make('small',null,'Top exit'))
@@ -217,21 +313,30 @@ export function decorateResult(g){
  }
  const actions=card.querySelector('.actions')
  const more=card.querySelector('.sr-more')
- const retry=card.querySelector('#retry')
- const share=card.querySelector('#share')
- if(actions&&retry&&share){
-  if(actions.firstChild!==retry)actions.insertBefore(retry,actions.firstChild)
-  if(retry.nextSibling!==share)actions.insertBefore(share,retry.nextSibling)
+ const retry=card.querySelector('#retry'),share=card.querySelector('#share')
+ // Keep the genuine course buttons and their handlers. Move exactly one into
+ // the primary slot on a qualifying win. Reset every button for the next run.
+ const next=nextRide(g),primary=next?card.querySelector('#'+next):retry
+ for(const id of ['seriesB','demoDay','nextBell']){
+  const el=card.querySelector('#'+id)
+  el.hidden=id!==next
+  if(el.hidden)more.append(el)
  }
- for(const sel of ['#seriesB','#demoDay','#rideBlue','#cut','#replay','#home','#photo','#playFrame','#lesson']){
+ retry.classList.toggle('cta',!next)
+ retry.classList.toggle('link',!!next)
+ if(next)more.prepend(retry)
+ actions.prepend(primary)
+ actions.append(share)
+ share.hidden=!!g.free
+ for(const sel of ['#rideBlue','#cut','#replay','#home','#photo','#playFrame','#lesson']){
   const el=card.querySelector(sel)
   if(el&&more&&el.parentElement!==more)more.appendChild(el)
  }
- if(retry&&/Go again/.test(retry.textContent))retry.firstChild.nodeValue='Play again '
- if(share)share.textContent='Share'
- const img=fig.querySelector('img')
- if(shot&&shotGame===g){img.src=shot;img.hidden=false;fig.classList.add('has-shot')}
- else{img.hidden=true;img.removeAttribute('src');fig.classList.remove('has-shot')}
+ if(retry&&/Go again/.test(retry.textContent)&&!(g.track?.key==='demoDay'&&g.outcome==='quiet'))retry.firstChild.nodeValue='Play again '
+ share.textContent='Share photo'
+ section.dataset.finish=courseFor(g).id
+ shownGame=g
+ bindShot(fig,g)
  const stamp=fig.querySelector('.sr-stamp')
  const [big,small]=stampFor(g)
  stamp.querySelector('b').textContent=big
@@ -241,7 +346,7 @@ export function decorateResult(g){
  stamp.classList.add('slam')
  const invoice=card.querySelector('#invoice')
  if(invoice){
-  const bits=[g.line.length+' hires',g.gongs!=null?g.gongs+' gongs':null,g.time.toFixed(2)+'s'].filter(Boolean)
+  const bits=[g.ipo?g.ipo.stamps+' tokens':g.line.length+' hires',g.gongs!=null?g.gongs+' gongs':null,(g.ipo?.at??g.time).toFixed(2)+'s'].filter(Boolean)
   invoice.textContent=bits.join('  ·  ')
  }
  const amount=card.querySelector('.sr-amount')
@@ -282,7 +387,7 @@ function cleanScore(v){
  const n=typeof v==='number'?v:Number(v)
  return Number.isFinite(n)?n:0
 }
-function cleanRows(input){
+function normalizeRows(input){
  if(!Array.isArray(input))return []
  const rows=[]
  for(const r of input){
@@ -296,7 +401,25 @@ function cleanRows(input){
   })
  }
  rows.sort((a,b)=>b.score-a.score)
- return rows.slice(0,10).map((r,i)=>({...r,rank:i+1}))
+ return rows
+}
+function cleanRows(input){
+ return normalizeRows(input).slice(0,10).map((r,i)=>({...r,rank:i+1}))
+}
+function isLocalId(id){return String(id??'').startsWith('local-')}
+function dedupeLocal(input){
+ const seen=new Set(),rows=[]
+ for(const r of normalizeRows(input)){
+  if(!isLocalId(r.id))continue
+  if(r.replay&&seen.has(r.replay))continue
+  if(r.replay)seen.add(r.replay)
+  rows.push(r)
+  if(rows.length>=10)break
+ }
+ return rows.map((r,i)=>({...r,rank:i+1}))
+}
+function sameRows(a,b){
+ return a.length===b.length&&a.every((r,i)=>r.id===b[i].id&&r.name===b[i].name&&r.score===b[i].score&&r.replay===b[i].replay)
 }
 function mergeRows(rows,entry){
  const base=Array.isArray(rows)?rows.slice():[]
@@ -305,9 +428,9 @@ function mergeRows(rows,entry){
 }
 function validName(name){return /^[A-Z]{3}$/.test(name)}
 function cleanName(value){return String(value??'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)}
-function validReplay(replay,game){
+export function validReplay(replay,game){
  const s=typeof replay==='string'?replay:''
- return game==='bread'?/^BR1-[A-Za-z0-9_-]+$/.test(s):/^ES1-[A-Za-z0-9_-]+$/.test(s)
+ return game==='bread'?/^BR1-[A-Za-z0-9_-]+$/.test(s):/^ES[157]-[A-Za-z0-9_-]+$/.test(s)
 }
 function byteLength(text){
  if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(text).length
@@ -333,7 +456,17 @@ function readStore(key){
  }catch{return null}
 }
 function writeStore(key,rows){
- try{globalThis.localStorage?.setItem(STORE+key,JSON.stringify(rows.slice(0,10)))}catch{}
+ try{
+  const store=globalThis.localStorage
+  if(!store)return false
+  store.setItem(STORE+key,JSON.stringify(rows.slice(0,10)))
+  return true
+ }catch{return false}
+}
+function saveStore(key,rows){
+ if(!writeStore(key,rows))return false
+ const saved=readStore(key)
+ return !!saved&&sameRows(saved,rows.slice(0,10))
 }
 function readName(){
  try{return cleanName(globalThis.localStorage?.getItem(STORE+'name')||'')}catch{return ''}
@@ -375,6 +508,7 @@ export function podium(options={}){
  const inflight=new Map()
  const localRows=new Map()
  const offline=new Set()
+ const pendingLegacy=new Set()
  const local=key=>localRows.get(key)||readStore(key+'.device')||[]
  function disconnected(key){
   offline.add(key)
@@ -393,15 +527,22 @@ export function podium(options={}){
 
  for(const [g,list] of Object.entries(COURSES)){
   for(const [course] of list){
-   const stored=readStore(keyOf(g,course))
-   if(stored&&stored.length)localRows.set(keyOf(g,course),stored)
+   const key=keyOf(g,course)
+   const device=readStore(key+'.device')||[]
+   const world=readStore(key)||[]
+   const worldLocal=world.filter(r=>isLocalId(r.id))
+   const rows=dedupeLocal([...device.filter(r=>isLocalId(r.id)),...worldLocal])
+   const saved=sameRows(device,rows)||saveStore(key+'.device',rows)
+   if(saved&&worldLocal.length)saveStore(key,cleanRows(world.filter(r=>!isLocalId(r.id))))
+   if(!saved&&worldLocal.length)pendingLegacy.add(key)
+   if(rows.length||!saved)localRows.set(key,rows)
   }
  }
  function ensureDialog(){
   injectStyles()
   if(dialog)return dialog
   const d=doc()
-  dialog=make('dialog','podium')
+  dialog=make('dialog','podium');dialog.id='highScores'
   dialog.setAttribute('aria-label','Leaderboard')
   panel=make('div','pd-panel')
   const head=make('header','pd-head')
@@ -409,7 +550,7 @@ export function podium(options={}){
   titles.appendChild(make('span','pd-kicker','Exit Strategy  ·  World top 10'))
   const title=make('h2','pd-title','Leaderboard')
   titles.appendChild(title)
-  const x=make('button','pd-x','×')
+  const x=make('button','pd-x','×');x.id='closeScores'
   x.type='button'
   x.setAttribute('aria-label','Close leaderboard')
   x.addEventListener('click',()=>close())
@@ -528,8 +669,11 @@ export function podium(options={}){
   while(rowsEl.firstChild)rowsEl.removeChild(rowsEl.firstChild)
   const key=keyOf(currentGame,currentCourse)
   const rows=cache.get(key)||[]
-  panel.querySelector('.pd-kicker').textContent=offline.has(key)?'Exit Strategy  ·  On this device':'Exit Strategy  ·  World top 10'
-  setStatus(offline.has(key)?'Offline':'')
+  const isOffline=offline.has(key)
+  const onDevice=isOffline&&local(key).length>0
+  const kicker=!isOffline?'Exit Strategy  ·  World top 10':onDevice||!rows.length?'Exit Strategy  ·  On this device':'Exit Strategy  ·  World scores'
+  panel.querySelector('.pd-kicker').textContent=kicker
+  setStatus(isOffline?'Offline':'')
   if(options.pacer){
    const linked=location.hash.match(/^#scores\/([FDBP])\/(\d+)$/)
    const invited=linked?.[1]===currentCourse&&rows.find(r=>r.id===linked[2])
@@ -562,7 +706,7 @@ export function podium(options={}){
   }
   if(emptyEl){
    emptyEl.hidden=rows.length>0
-   if(!rows.length&&statusEl&&!statusEl.textContent)emptyEl.textContent='Land the first score on this course.'
+   if(!rows.length)emptyEl.textContent=isOffline?'No scores saved on this device yet.':'Land the first score on this course.'
   }
  }
  function renderEntry(){
@@ -600,7 +744,7 @@ export function podium(options={}){
   offline.delete(key)
   cache.set(key,clean)
   versions.set(key,(versions.get(key)||0)+1)
-  writeStore(key,clean)
+  if(!pendingLegacy.has(key))writeStore(key,clean)
   if(game===currentGame&&course===currentCourse){
    renderRows()
    renderEntry()
@@ -666,7 +810,7 @@ export function podium(options={}){
    return
   }
   if(!validReplay(run.replay,runGame)){
-   setMessage((runGame==='bread'?'Replay must be a BR1 string.':'Replay must be an ES1 string.'),'bad')
+   setMessage((runGame==='bread'?'Replay must be a BR1 string.':'Use an ES1, ES5 or ES7 replay.'),'bad')
    return
   }
   const submission=run
@@ -736,18 +880,26 @@ export function podium(options={}){
    id:'local-'+stages+'-'+Math.random().toString(36).slice(2,8),
    replay:body.replay
   }
-  const rows=mergeRows(local(key).filter(r=>r.replay!==entry.replay),entry)
+  const previous=local(key)
+  const rows=dedupeLocal([entry,...previous])
   const placed=rows.find(r=>r.id===entry.id)
-  entry.rank=placed?placed.rank:rows.length
-  localRows.set(key,rows)
-  writeStore(key+'.device',rows)
-  versions.set(key,(versions.get(key)||0)+1)
-  disconnected(key)
-  activeId=entry.id
-  posted=true
+  const higherReplay=!placed&&previous.some(r=>r.replay===entry.replay&&cleanScore(r.score)>entry.score)
+  const saved=placed?saveStore(key+'.device',rows):false
+  if(saved&&placed){
+   entry.rank=placed.rank
+   localRows.set(key,rows)
+   versions.set(key,(versions.get(key)||0)+1)
+   disconnected(key)
+   activeId=entry.id
+   posted=true
+   posting=false
+   setMessage('Offline — saved on this device.','good')
+   renderRows()
+   renderEntry()
+   return
+  }
   posting=false
-  setMessage('Offline — saved on this device.','good')
-  renderRows()
+  setMessage(placed?'Could not save on this device. Try again.':higherReplay?'Kept your higher score for this run.':'Missed this device’s top 10. Run not saved.','bad')
   renderEntry()
  }
  function open(course,finished=null){

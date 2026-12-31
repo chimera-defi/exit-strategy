@@ -38,13 +38,24 @@ export function chart(canvas,available,visits){
  frame.fillText('N',780,60)
  polys(frame,[[780,74],[796,120],[780,111],[764,120]],'#82babb')
  polys(frame,[[780,155],[796,120],[780,111],[764,120]],'#44798f')
+ // The same canvas fills a shallow phone banner and a taller map.
+ // Anchor the ports to the coast while keeping type and rings undistorted.
+ let ratio=1
+ const pin=d=>{
+  const [x,y]=at(d)
+  return [x,y/ratio]
+ }
  return {
   paint(g,pick){
+   const {clientWidth:w,clientHeight:h}=canvas
+   ratio=w&&h?w*718/(h*940):1
    p.drawImage(plate,0,0)
-   const start=at(g.lead)
-   p.setLineDash([12,10]);path(p,[start,at(pick)],6,pick.color);p.setLineDash([])
+   p.save()
+   p.scale(1,ratio)
+   const start=pin(g.lead)
+   p.setLineDash([12,10]);path(p,[start,pin(pick)],6,pick.color);p.setLineDash([])
    for(const d of available){
-    const [x,y]=at(d),chosen=pick===d
+    const [x,y]=pin(d),chosen=pick===d
     point(p,x,y,chosen?41:34,chosen?paper:ink)
     point(p,x,y,chosen?35:28,d.color)
     point(p,x,y,21,ink)
@@ -65,12 +76,13 @@ export function chart(canvas,available,visits){
     }
    }
    pip(p,start[0],start[1],g.bay.dir,21)
+   p.restore()
   },
   hit(x,y){
    const b=canvas.getBoundingClientRect()
-   const u=(x-b.x)/b.width*940,v=(y-b.y)/b.height*718
+   const u=(x-b.x)/b.width*940,v=(y-b.y)/b.height*718/ratio
    return available.find(d=>{
-    const [px,py]=at(d)
+    const [px,py]=pin(d)
     return Math.abs(u-px)<Math.max(58,clampName(d.label)*.5)&&v>py-43&&v<py+96
    })
   }

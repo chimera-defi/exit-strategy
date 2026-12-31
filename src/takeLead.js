@@ -12,7 +12,7 @@ const NAMES=/^[A-Z]{3}$/
 function simulate(course,record){
  let g
  if(course==='F')g=fresh(382,false,record?.[RECORD_COURSE]||'old')
- else if(course==='D')g=freshDemo()
+ else if(course==='D')g=freshDemo(record?.[RECORD_COURSE]==='demo'?'demo':'old')
  else if(course==='B')g=freshAvenue()
  else g=openingRun(382)
  const frames=[]

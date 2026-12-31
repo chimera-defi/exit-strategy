@@ -16,7 +16,8 @@ export function judgeExit(course,replay){
  if(!EXIT_COURSES.includes(course))throw new Error('Unknown exit course')
  if(typeof replay!=='string')throw new Error('Replay must be a string')
  let record,g
- if(/^ES[26]-/.test(replay)){
+ const invited=course==='F'?/^ES[26]-/.test(replay):course==='D'&&replay.startsWith('ES9-')
+ if(invited){
   const guest=challenge(replay)
   if(!guest)throw new Error('Invalid replay')
   record=guest.record;g=guest.run

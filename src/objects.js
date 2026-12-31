@@ -108,8 +108,6 @@ function breakable(kind){
  }
  const root=b.finish()
  if(kind==='glass')place(root,faceSign('GLASS  CEILING','#102238','#ffffff',4.31,.418),0,3.25,.13)
- if(kind==='cash')return cashRoot(false)
- if(kind==='bill')return cashRoot(true)
  return root
 }
 let cashKit
@@ -157,26 +155,52 @@ function getCashKit(){
  cashKit={face,edge,gold,faceMat,billFace,billSide,billEdge,coinGeo,rimGeo,billGeo,bandGeo,glow,poolGeo,poolMat}
  return cashKit
 }
-function cashRoot(bill){
- const k=getCashKit()
- const root=new T.Group()
- const spin=new T.Group()
- spin.position.y=.78
- if(bill){
-  const stack=new T.Mesh(k.billGeo,[k.billSide,k.billSide,k.billEdge,k.billEdge,k.billFace,k.billFace])
-  spin.add(stack)
-  const band=new T.Mesh(k.bandGeo,k.gold)
-  band.position.y=-.19
-  spin.add(band)
- }else{
-  const disc=new T.Mesh(k.coinGeo,[k.edge,k.faceMat,k.faceMat])
-  disc.rotation.x=Math.PI/2
-  spin.add(disc)
-  spin.add(new T.Mesh(k.rimGeo,k.gold))
+// Keep the two faces, rim and band, but submit each part once for the
+// entire visible row. The glow stays a Sprite so translucent surfaces
+// between coins still sort in depth, including through the office window.
+function cashBatch(scene,capacity){
+ const k=getCashKit(),parts=[]
+ function part(name,geo,material){
+  const mesh=new T.InstancedMesh(geo,material,capacity)
+  mesh.name=name
+  mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.count=0;mesh.visible=false
+  parts.push(mesh);scene.add(mesh)
+  return mesh
  }
- root.add(spin)
- root.add(billboard(k.glow,0,.78,0,2.25))
- return root
+ const disc=part('Cash disc',k.coinGeo,[k.edge,k.faceMat,k.faceMat])
+ const rim=part('Cash rim',k.rimGeo,k.gold)
+ const stack=part('Cash stack',k.billGeo,[k.billSide,k.billSide,k.billEdge,k.billEdge,k.billFace,k.billFace])
+ const band=part('Cash band',k.bandGeo,k.gold)
+ const pool=part('Cash on asphalt',k.poolGeo,k.poolMat)
+ const face=new T.Matrix4().makeRotationX(Math.PI/2)
+ const strap=new T.Matrix4().makeTranslation(0,-.19,0)
+ const floor=new T.Matrix4().makeRotationX(-Math.PI/2).setPosition(0,.05,0)
+ const spin=new T.Matrix4(),tmp=new T.Matrix4()
+ function start(){
+  for(const p of parts){p.count=0;p.visible=false}
+ }
+ function add(base,id,time){
+  spin.makeRotationY(time*1.35+id*.7).setPosition(0,.78+.05*Math.sin(time*2.7+id),0).premultiply(base)
+  if(id%5===0){
+   stack.setMatrixAt(stack.count++,spin)
+   band.setMatrixAt(band.count++,tmp.multiplyMatrices(spin,strap))
+  }else{
+   disc.setMatrixAt(disc.count++,tmp.multiplyMatrices(spin,face))
+   rim.setMatrixAt(rim.count++,spin)
+  }
+  pool.setMatrixAt(pool.count++,tmp.multiplyMatrices(base,floor))
+ }
+ function finish(){
+  for(const p of parts)if(p.count){
+   p.visible=true
+   p.instanceMatrix.clearUpdateRanges()
+   p.instanceMatrix.addUpdateRange(0,16*p.count)
+   p.instanceMatrix.needsUpdate=true
+  }
+ }
+ return {start,add,finish}
 }
 export function windowPane(w,h){
  const root=new T.Group()
@@ -198,7 +222,7 @@ export function windowPane(w,h){
 }
 const memo=new Map()
 function prefab(o){
- const key=o.kind==='cash'?'cash'+(o.id%5===0?'bill':'coin'):o.kind==='parked'?'car'+o.id%colors.length:o.office?'office':o.kind
+ const key=o.kind==='parked'?'car'+o.id%colors.length:o.office?'office':o.kind
  if(!memo.has(key)){
   let obj
   switch(o.kind){
@@ -208,70 +232,87 @@ function prefab(o){
     obj=o.office?new T.Group():breakable('glass')
     obj.add(windowPane(o.w,o.office?5.3:3.26));break
    }
-   default:obj=breakable(key==='cashbill'?'bill':o.kind)
+   default:obj=breakable(o.kind)
   }
-  if(!['glass','fuel','cash'].includes(o.kind))obj.add(place(new T.Group(),blob(1.6*o.w,1.58*o.d),0,.045,0))
+  if(!['glass','fuel'].includes(o.kind))obj.add(place(new T.Group(),blob(1.6*o.w,1.58*o.d),0,.045,0))
   memo.set(key,obj)
  }
  return memo.get(key).clone()
 }
+// Three normally updates matrices even under hidden roots. These stands
+// are independent and always receive their current pose before re-entry.
+class Stand extends T.Group{
+ updateMatrixWorld(force){
+  if(this.visible)super.updateMatrixWorld(force)
+ }
+}
 export function objects(scene,course,night){
  const gleam=radial(0x0affbb,.55,true)
- course=sideObjects(course)
- const vendors=[],trams=[]
- const meshes=course.map(o=>{
-  if(o.kind==='hire')return null
-  const vendor=o.kind==='cart'&&createVendor(o.style)
-  const car=o.kind==='tram'&&createCableCar(night)
-  const body=car?car.root:vendor?vendor.root:prefab(o)
-  if(car){
-   trams[o.id]=car
-   car.root.position.y=.0475
-   place(body,blob(1.6*o.w,1.58*o.d),0,0,0)
-  }
-  if(vendor){
-   vendors[o.id]=vendor
-   place(body,blob(1.6*o.w,1.58*o.d),0,.045,0)
-  }
-  if(o.kind==='fuel'){
-   body.add(billboard(gleam,0,0,0,1.88))
-   const torus=new T.Mesh(new T.TorusGeometry(.481,.04,6,14),new T.MeshBasicMaterial({color:0x9dffda}))
-   torus.rotation.x=Math.PI/2
-   body.add(torus)
-  }
+ const fuelRing=new T.Mesh(new T.TorusGeometry(.481,.04,6,14),new T.MeshBasicMaterial({color:0x9dffda}))
+ fuelRing.rotation.x=Math.PI/2
+ const main=course.some(o=>o.office),stock=new Map(),layouts=new WeakMap(),visible=[]
+ let cash
+ function build(o){
+  const m=new Stand()
+  m.visible=false
+  m.position.set(o.x,o.office?3.25:ground(o.s)+(Math.abs(o.x-(o.home||0))>9.7&&!o.avenue?.16:0),-o.s)
+  m.rotation.x=o.office||o.speed?0:Math.atan(slope(o.s))
+  scene.add(m)
   if(o.kind==='cash'){
-   const k=getCashKit(),pool=new T.Mesh(k.poolGeo,k.poolMat)
-   pool.rotation.x=-Math.PI/2
-   pool.position.y=.05
-   body.add(pool)
+   cash??=cashBatch(scene,course.length)
+   m.add(billboard(getCashKit().glow,0,.78,0,2.25))
+   m.updateMatrix();m.matrixAutoUpdate=false
+   return {m}
   }
-  const stand=new T.Group()
-  stand.add(body)
-  stand.position.set(o.x,o.office?3.25:ground(o.s)+(Math.abs(o.x-(o.home||0))>9.7&&!o.avenue?.16:0),-o.s)
-  stand.rotation.x=o.office||o.speed?0:Math.atan(slope(o.s))
+  const vendor=o.kind==='cart'&&createVendor(o.style)
+  const tram=o.kind==='tram'&&createCableCar(night)
+  const body=tram?tram.root:vendor?vendor.root:prefab(o)
+  if(tram)body.position.y=.0475
+  if(tram||vendor)place(body,blob(1.6*o.w,1.58*o.d),0,tram?0:.045,0)
+  if(o.kind==='fuel')body.add(billboard(gleam,0,0,0,1.88),fuelRing.clone())
   if(o.kind==='taxi')body.rotation.y=-o.dir*Math.PI/2
-  scene.add(stand)
-  return stand
- })
+  m.add(body)
+  return {m,vendor,tram}
+ }
+ // The same car has different numeric IDs on the original and cash routes.
+ // Share its model by placement. Always resolve takes and hits by this run's
+ // ID, including the gaps left by separately rendered Demo Day gongs.
+ function bind(rows){
+  const list=[]
+  for(const o of rows){
+   if(o.kind==='hire'||o.kind==='gong')continue
+   const key=o.kind+'/'+o.s+'/'+o.x
+   if(!stock.has(key))stock.set(key,build(o))
+   list.push({o,...stock.get(key)})
+  }
+  list.sort((a,b)=>a.o.s-b.o.s)
+  layouts.set(rows,list)
+  return list
+ }
+ bind(course)
+ // Build side streets before the night-light pass collects the headlamps.
+ if(main&&!course.some(o=>o.avenue))bind(sideObjects(course))
  return function update(g,time,far){
+  for(const m of visible)m.visible=false
+  visible.length=0
+  cash?.start()
+  if(main&&g.track)return
+  const rows=main?g.objects??course:course
+  const list=layouts.get(rows)??bind(rows)
   const s=g.lead.s
-  for(const o of course){
-   const m=meshes[o.id]
-   if(!m)continue
+  for(const {o,m,vendor,tram} of list){
+   if(o.s>s+far)break
    const dz=o.s-s
    const dx=Math.abs(o.x-g.lead.x)
-   if(o.avenue&&!g.free||g.free&&o.office||dz>far||dz<(g.free?-far:-54)||
-     !o.speed&&dx>26&&Math.abs(dz)>57||o.avenue&&dx>55&&Math.abs(dz)>27){
-    m.visible=false
-    continue
-   }
+   if(o.avenue&&!g.free||g.free&&o.office||dz<(g.free?-far:-54)||
+     !o.speed&&dx>26&&Math.abs(dz)>57||o.avenue&&dx>55&&Math.abs(dz)>27)continue
    const taken=g.taken.has(o.id),car=o.kind==='taxi'||o.kind==='parked',vehicle=car||o.kind==='tram'
    const impact=taken&&vehicle&&g.events.findLast(e=>e.object===o.id)
    const elapsed=impact?g.time-impact.t:0
    if((impact?.kind==='smash'||impact?.kind==='wreck')&&elapsed>=0&&elapsed<1.66){
     const t=elapsed,k=Math.sign(impact.worldX-(impact.attacker??impact.x))||1,h=impact.yaw||0
     const px=k*t*(9+t),pz=-t*23
-    m.visible=true
+    m.visible=true;visible.push(m)
     m.position.set(impact.worldX+px*Math.cos(h)+pz*Math.sin(h),
      impact.worldY+t*(14-8*t),-impact.worldS+pz*Math.cos(h)-px*Math.sin(h))
     m.rotation.set(t*3.1,(impact.angle||0)-k*t*3,k*t*4.8)
@@ -281,9 +322,10 @@ export function objects(scene,course,night){
    const dent=impact?.kind==='hit'
    m.visible=(!taken||dent||o.kind==='tram')&&(g.free||dz>(o.kind==='tram'?-3:-6.35))
    if(!m.visible)continue
+   visible.push(m)
    if(vehicle){
     const v=traffic(o,g.time,g.free)
-    if(trams[o.id])trams[o.id].update(time+o.id*.583,(v.x-(o.home||0))*Math.cos(v.angle||0),g.free?1:o.dir)
+    if(tram)tram.update(time+o.id*.583,(v.x-(o.home||0))*Math.cos(v.angle||0),g.free?1:o.dir)
     m.position.set(v.x,ground(v.s),-v.s)
     m.rotation.set(o.speed?0:Math.atan(slope(o.s)),v.angle||0,0)
     m.children[0].children.at(-1).visible=true
@@ -297,16 +339,13 @@ export function objects(scene,course,night){
     }
    }
    if(!g.free&&dz<-.59&&Math.abs(m.position.x-g.lead.x)<o.w*.5+1.15)m.visible=false
-   if(o.kind==='cart'&&Math.abs(dz)<50&&dx<36)vendors[o.id].play(time+o.id*.583)
+   if(o.kind==='cart'&&Math.abs(dz)<50&&dx<36)vendor.play(time+o.id*.583)
    if(o.kind==='fuel'){
     m.children[0].position.y=.979+.144*Math.sin(time*5+o.id)
     m.children[0].rotation.y=time*2.35+o.id*.5
    }
-   if(o.kind==='cash'){
-    const spin=m.children[0].children[0]
-    spin.rotation.y=time*1.35+o.id*.7
-    spin.position.y=.78+.05*Math.sin(time*2.7+o.id)
-   }
+   if(o.kind==='cash'&&m.visible)cash.add(m.matrix,o.id,time)
   }
+  cash?.finish()
  }
 }

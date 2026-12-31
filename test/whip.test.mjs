@@ -22,10 +22,13 @@ test('clean 10 Hz, 120 ms pilot slingshots to a landed Demo Day', () => {
   assert.equal(g.time, r.time)
 })
 
-test('steering to the gong without a drift-release never rings one', () => {
-  const r = simulate({seed: 1, strategy: 'hug'})
-  assert.equal(r.gongs, 0)
-  assert.notEqual(r.outcome, 'landed')
+test('steering into a gong only brushes it; a clean slingshot scores clearly more', () => {
+  const brush = simulate({seed: 1, strategy: 'hug'})
+  const clean = simulate({seed: 1})
+  assert.ok(brush.gongs > 0)
+  assert.notEqual(brush.outcome, 'landed')
+  assert.ok(clean.gongs >= QUOTA && clean.outcome === 'landed')
+  assert.ok(clean.score > brush.score * 2, `${clean.score} vs ${brush.score}`)
 })
 
 test('imperfect pilot wins most of 40 seeded runs', () => {

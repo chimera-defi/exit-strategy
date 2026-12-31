@@ -1,10 +1,13 @@
 import {archipelago,jetty} from './moonGates.js'
 import {hydrofoil} from './hydrofoil.js'
 import {ticketRack,posters} from './windows.js'
+import {directory as entriesFor} from './directory.js'
+import {shorelines} from './shorelines.js'
+import {artwork} from './menuArt.js'
 import {meetings} from './meetings.js'
 import {errand} from './companion.js'
 import {begin} from './allHands.js'
-import {sponsorTip} from './sponsor.js'
+import {sponsorTip,whaleFocus} from './sponsor.js'
 import {chart,radar} from './seachart.js'
 import {rewards,onBoard} from './tickets.js'
 import {onPier,express,onward,board,nearest,select,distance,bearing,gateway,mooring,disembark} from './tide.js'
@@ -12,7 +15,7 @@ import {$,show} from './ui.js'
 import {crossings,outings,screenings,logbook} from './outings.js'
 
 const make=(tag,label)=>Object.assign(document.createElement(tag),{textContent:label})
-export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetView,crew,read,save}){
+export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,start,shortcut,holdFilm,resetView,crew,read,save}){
  const {catalogue,docks,door,connected}=crossings(v)
  const city=catalogue[0]
  const lake=connected&&catalogue.some(d=>d.id==='jin')
@@ -30,8 +33,25 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
  const menu=$('manifest'),directory=$('register'),transit=$('transit')
  const all=new Map()
  const theater=screenings(v)
- const image=posters(v)
- const rack=ticketRack({catalogue,image,visits,door,pick})
+ const extras=connected?[]:shorelines
+ const entries=entriesFor([...catalogue,...extras],theater.available)
+ const {image,fallback}=artwork(posters(v),shorelines)
+ const rack=ticketRack({catalogue,image,visits,door,pick,entries,start:choose,fallback,switchView})
+ // A chart at the title or over a race needs bearings, not a new game.
+ const preview={lead:{}}
+ board(preview,docks)
+ const position=()=>game().bay&&!game().ipo?game():preview
+ const canvas=$('seaChart')
+ for(const section of new Set(entries.map(d=>d.section))){
+  const jump=make('button',section)
+  jump.onclick=()=>{
+   const head=[...$('tickets').querySelectorAll('h3')].find(h=>h.textContent===section)
+   if(!head)return
+   head.nextElementSibling?.focus({preventScroll:true})
+   head.scrollIntoView({block:'start'})
+  }
+  $('sections').append(jump)
+ }
  let station=passport.incoming.seat,display=null,draw=null,map=null
  let fading=null,wasPlaying=false,choice,stamp='',msg='',last=null
  let saved=null,in3d=false
@@ -131,7 +151,7 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
   show($('birdGoal'),quest.text)
   show($('birdGo'),quest.label+'\u00a0›')
   $('birdGo').onclick=()=>{
-   if(quest.place==='whale'){close();launch('new');return}
+   if(quest.place==='whale'){choose('menu/whale');return}
    set(quest.place,true,false,quest.gold)
   }
  }
@@ -144,7 +164,7 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
   $('sailTo').textContent=in3d?'Sail to 3D  »':'Set course  »'
  }
  function pick(id){
-  const g=game()
+  const g=position()
   choice=byId(id)||city
   const stop=door(choice.id)
   menu.style.setProperty('--swatch',stop?.color??'#71ffbc')
@@ -159,13 +179,24 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
   edition(theater.selected(choice.id))
   map.paint(g,stop??nearest(g))
  }
- function open(){
-  const g=game()
-  if(!g.bay||menu.open||fading)return
-  wasPlaying=mode()==='race'
-  if(wasPlaying)pause()
+ function open(view='map'){
+  if(fading)return
+  if(mode()==='menu')wasPlaying=false
+  if(!menu.open){
+   wasPlaying=mode()!=='menu'
+   if(game().free)checkpoint()
+   if(mode()==='race')pause(true)
+   if(mode()==='film')holdFilm(true)
+   $('menuTools').append($('leaders'),$('hours'),$('volume'))
+  }
+  const g=position()
   if(!map){
-   map=chart($('seaChart'),docks,visits)
+   map=chart(canvas,docks,visits)
+   new ResizeObserver(()=>{
+    if(!canvas.clientWidth)return
+    const here=position()
+    map.paint(here,door(choice.id)??nearest(here))
+   }).observe(canvas)
    for(const place of catalogue){
     let el=all.get(place.group)
     if(!el){
@@ -176,26 +207,72 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
     option.value=place.id;el.append(option)
    }
   }
-  const place=g.bay.route?.id??choice?.id??nearest(g).primary
+  const place=g.bay.route?.id??choice?.id??nearest(g).chartId
   updateStamps()
   pick(place)
-  rack.map()
-  menu.showModal()
-  $('closePassport').focus()
+  if(view==='home')home()
+  else rack.map()
+  if(!menu.open)menu.showModal()
+  $(view==='home'?'go':'register').focus({preventScroll:true})
   menu.scrollTop=0
  }
- function close(){
+ function home(){
+  rack.home()
+  $('goTitle').textContent=wasPlaying?'Resume':$('go').dataset.play||'Play'
+  $('departureLabel').textContent=wasPlaying?'Paused':'San Francisco Bay'
+  $('restartRun').hidden=mode()!=='pause'
+  $('closePassport').hidden=!wasPlaying&&mode()!=='menu'
+  menu.toggleAttribute('data-resume',wasPlaying)
+  menu.scrollTop=0
+  $('go').focus({preventScroll:true})
+ }
+ function switchView(view){
+  show($('crossingProblem'),'')
+  const main=view==='home'
+  if(main)$('bayMap').prepend(canvas)
+  else $('ferryBook').prepend(canvas)
+  $('closePassport').hidden=main&&!wasPlaying&&mode()!=='menu'
+  $('closePassport').textContent=wasPlaying?'Resume':'Back'
+ }
+ function dismiss(){
+  if(!menu.open)return
   menu.close()
-  if(wasPlaying&&mode()==='pause'&&!document.hidden)pause()
+  $('utility').prepend($('leaders'),$('hours'))
+  $('hold').before($('volume'))
   wasPlaying=false
  }
+ function close(){
+  if(!wasPlaying&&mode()!=='menu')return home()
+  dismiss()
+  if(mode()==='pause'&&!document.hidden)pause()
+  if(mode()==='film')holdFilm(false)
+ }
+ function choose(id){
+  if(id==='menu/tickets')return rack.list(0,true)
+  const link=extras.find(d=>d.id===id)
+  if(link)return window.open(link.url,'_blank','noopener')
+  if(id==='sf'||id.startsWith('menu/')||id.startsWith('ride/'))return start(id)
+  const dimensional=id.startsWith('3d/')
+  const target=dimensional?id.slice(3):id
+  // Send the current seat and progress directly to the host. A trip
+  // from a paused run must not replace the run with a disposable boat.
+  checkpoint()
+  if(travel(target,door(target)?.id,dimensional)===false){
+   show($('crossingProblem'),byId(target).title+' is unavailable. Try another crossing.')
+  }
+ }
+ function travel(id,pier,dimensional){
+  return dimensional?v.travel('fair',saved,pier,{show:id.slice(5)}):v.travel(id,saved,pier)
+ }
  function set(id,instant=false,dimensional=false,reward=false){
+  dismiss()
+  if(position()===preview)water('new')
   const g=game()
-  close()
   if(mode()==='pause')pause()
   resetView()
   msg=''
   if(g.bay.meeting){board(g,docks);update()}
+  if(g.bay.whaleRun)g.bay.whaleRun=false
   if(instant)g.bay.arrived={door:door(id)?.id,id,in3d:dimensional,reward}
   else select(g,id,dimensional)
  }
@@ -216,7 +293,7 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
    if(!game().bay){transit.hidden=true;return}
    if(id==='sf'){transit.hidden=true;back();return}
    if(event){transit.hidden=true;play(event.key,null,reward);return}
-   const ok=in3d?v.travel('fair',saved,door,{show:id.slice(5)}):v.travel(id,saved,door)
+   const ok=travel(id,door,in3d)
    if(ok!==false)return
    msg='This crossing is unavailable. Pick another pier.'
    transit.hidden=true
@@ -238,8 +315,8 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
    $('waypoint').style.setProperty('--way',dest.color)
    last=label
   }
-  const hint=b.liner&&g.time<.9?'Hold boost to slip under Captain Blue!':''
-  const tip=hint||(b.launch?(b.deploy?'Pontoons deployed!':'Crossing the bay'):msg|| (b.route?'Autopilot  ·  Steer to take over':sponsorTip(g)||(r<23?'Go through the arch to cross':g.time<12?'Sail to an arch or tap the map':'')))
+  const sailing=b.route?'Autopilot  ·  Steer to take over':r<23?'Go through the arch to cross':g.time<12?'Sail to an arch or tap the map':''
+  const tip=b.launch?(b.deploy?'Pontoons deployed!':'Crossing the bay'):msg||sponsorTip(g)||(whaleFocus(g)?'':sailing)
   show($('range'),Math.round(r)+' m   ·   '+(b.route?'Sailing':'Map'))
   show($('tip'),tip)
   show($('found'),'Passport')
@@ -286,7 +363,11 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
  }
  $('seaChart').onclick=e=>{
   const which=map.hit(e.clientX,e.clientY)
-  if(which)pick(which.primary)
+  if(which){
+   pick(which.chartId)
+   rack.map()
+   menu.scrollTop=0
+  }
  }
  if(v.open){
   $('trip').hidden=false
@@ -297,10 +378,28 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
  $('in3d').onclick=()=>edition(true)
  $('instant').onclick=()=>set(choice.id,true,in3d)
  $('sailTo').onclick=()=>set(choice.id,false,in3d)
+ $('tabHome').onclick=home
+ $('sailHome').onclick=()=>choose('menu/sail')
+ $('blueHome').onclick=()=>choose('menu/whale')
  $('closePassport').onclick=close
  menu.oncancel=e=>{e.preventDefault();close()}
  menu.onkeydown=e=>{
-  if(e.code!=='KeyE'||e.repeat||e.target===directory||!$('rack').hidden)return
+  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target===directory)return
+  if(e.code==='ArrowUp'&&e.target===$('go')){
+   e.preventDefault();e.stopPropagation();$('go').click();return
+  }
+  if(['KeyB','KeyP'].includes(e.code)){
+   e.preventDefault();e.stopPropagation();close();return
+  }
+  if(['KeyM','KeyN','KeyL','KeyV','KeyR','KeyW','KeyG'].includes(e.code)){
+   e.preventDefault();e.stopPropagation()
+   if(e.code==='KeyW')$('go').click()
+   else if(e.code==='KeyG')$('tabChart').click()
+   else if(e.code==='KeyV')choose('menu/sail')
+   else shortcut(e.code)
+   return
+  }
+  if(e.code!=='KeyE'||!$('rack').hidden)return
   e.preventDefault();e.stopPropagation()
   set(choice.id,false,in3d)
  }
@@ -313,5 +412,5 @@ export function harbor({v,passport,env,game,mode,launch,play,pause,ledger,resetV
  }
  const showMap=$('finder').onclick
  $('finder').onclick=$('waypoint').onclick=()=>game().bay?open():showMap()
- return {prepare,street,first,jump,visit,open,go,back,arrive,showPort,update,checkpoint,water,origin}
+ return {prepare,street,first,jump,visit,open,go,back,arrive,showPort,update,checkpoint,water,origin,close,dismiss}
 }

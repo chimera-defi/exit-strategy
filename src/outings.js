@@ -42,10 +42,14 @@ export function crossings(v){
  for(const d of docks){
   const stops=outings.filter(r=>connected?d.id==='sf':d.id===r.dock)
   d.activities=stops.map(r=>r.id)
-  if(connected)d.stops+=stops.length
+  if(connected){
+   d.stops+=stops.length
+   d.chartId=d.primary
+  }
   else{
    d.primary=d.id==='sf'?'sf':d.activities[0]
    d.stops=d.activities.length+Number(d.id==='sf')
+   d.chartId=stops.find(r=>r.key===d.model)?.id??d.primary
   }
  }
  return {catalogue,docks,door:id=>berth(docks,id),connected}

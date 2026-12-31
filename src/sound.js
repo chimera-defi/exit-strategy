@@ -1,5 +1,7 @@
 import funk from '../art/runway.mp3'
 import bull from '../art/bull.mp3'
+import cable from '../art/last-car.mp3'
+import parade from '../art/closing-parade.mp3'
 import strike from '../art/strike.mp3'
 import fireworks from '../art/salute.mp3'
 import actors from '../art/intercom.mp3'
@@ -10,9 +12,21 @@ import foley from '../art/foley.mp3'
 import pursuit from '../art/shark.mp3'
 import {clamp} from './course.js'
 import {cuePlan} from './score.js'
+import {thirdHireEvent} from './ferryMoment.js'
 
 export function sound(){
- let rally=false,ring,band
+ let rally=false,ring,theme='ferry'
+ const tracks=new Map(),waiting=new Set()
+ const scores={seriesB:cable,demoDay:parade,ipo:bull}
+ // Decode a side street only when entered. An older decode may finish
+ // after a restart or a trip home, so begin() always rechecks the selection.
+ function loadTheme(){
+  if(!ctx||theme==='ferry'||tracks.has(theme)||waiting.has(theme))return
+  const key=theme
+  waiting.add(key)
+  ctx.decodeAudioData(scores[key].slice().buffer).then(data=>tracks.set(key,data))
+   .catch(()=>tracks.set(key,null)).finally(()=>{waiting.delete(key);begin()})
+ }
  let ctx,volume,out,music,air,track,pcm,whoosh,master,hiss,shark,rotor
  let shore,sea,hearing=false,pops,celebrating=false
  let mute=false,active=false,paused=false,voice,words,loading=false
@@ -37,8 +51,8 @@ export function sound(){
   return {node,level:factor.gain,pan:stereo?.pan,stop(){node.stop();factor.disconnect();stereo?.disconnect()}}
  }
  function begin(){
-  if(!track||!active||music||rally&&!band)return
-  music=one(rally?band:track,.48,0,undefined,1,true)
+  if(!track||!active||music||waiting.has(theme))return
+  music=one(tracks.get(theme)??track,.48,0,undefined,1,true)
   const jet=one(pcm,0,5.25,undefined,1,true)
   jet.node.loopStart=5.25;jet.node.loopEnd=7.06;hiss=jet
   air=one(whoosh,.016,0,undefined,1,true)
@@ -111,13 +125,11 @@ export function sound(){
   for(const s of [music,air,hiss,rotor,sea])s?.stop()
   music=air=hiss=rotor=sea=null;hearing=false
  }
- function play(going=false){
-  stop();active=true;rally=going
+ function play(course=false){
+  stop();active=true;rally=course===true
+  theme=rally?'ipo':course==='seriesB'||course==='demoDay'?course:'ferry'
   init()
-  if(rally&&ctx&&!band){
-   ctx.decodeAudioData(bull.slice().buffer).then(sample=>{band=sample;begin()})
-    .catch(()=>{rally=false;begin()})
-  }
+  loadTheme()
   begin()
  }
  function toggle(value=!mute){
@@ -132,6 +144,10 @@ export function sound(){
   for(const n of cuePlan(e)){
    const buffer=n.bank==='strike'?ring:n.bank==='chase'?shark:n.bank==='shore'?shore:pcm
    if(buffer)one(buffer,n.amp,n.offset,n.length,n.rate,false,n.pan)
+  }
+  if(thirdHireEvent(e,g)){
+   const pan=clamp(((e.worldX??e.x??0)-(e.leadX??e.x??0))*.115,-.64,.64)||0
+   one(pcm,.34,8,.58,1.36,false,pan)
   }
  }
  // Render the same clocked cues and original score into the saved film.
@@ -214,5 +230,5 @@ export function sound(){
   if(!ctx)return
   ;(paused?ctx.suspend():ctx.resume()).catch(()=>{})
  }
- return {play,event,throttle,stop,toggle,pause,mixClip,say,hush,mouth,fold,celebrate,get suspended(){return active&&!!ctx&&ctx.state!=='running'},get elapsed(){return active&&ctx?.state==='running'?ctx.currentTime:null},get muted(){return mute},get ready(){return Boolean(track)}}
+ return {play,event,throttle,stop,toggle,pause,mixClip,say,hush,mouth,fold,celebrate,get suspended(){return active&&!!ctx&&ctx.state!=='running'},get elapsed(){return active&&ctx?.state==='running'?ctx.currentTime:null},get muted(){return mute},get ready(){return Boolean(track)&&!waiting.has(theme)},get theme(){return theme}}
 }

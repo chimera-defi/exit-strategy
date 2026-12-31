@@ -85,7 +85,7 @@ export function createCrowd({ground=()=>0,seed=757}={}){
  const capacity=Math.max(...sorted.map(s=>sorted.filter(y=>y>=s&&y<=s+reach*2+2*radiusX).length))
  const pool=stage(models,capacity)
  let prior=-1,previousS=0
- function update({x=0,s=0,time=0,speed=0,free=false}={}){
+ function update({x=0,s=0,time=0,speed=0,free=false,visible}={}){
   const reset=time<prior||prior<0||abs(s-previousS)>104
   const reverse=!reset&&s<previousS
   pool.begin()
@@ -109,6 +109,8 @@ export function createCrowd({ground=()=>0,seed=757}={}){
     a.ready=false
     a.when=time
    }
+   // Keep the trigger clock live even when both views miss this actor.
+   if(visible&&!visible(ax,ground(at)+.16,-at))continue
    const t=time-a.when
    const joy=smooth((t-.15)/.5)*(1-smooth((t-3.28)/.84))
    const shock=hit(t,-.017,.1,.414)

@@ -1,4 +1,4 @@
-import {clamp} from './course.js'
+import {clamp,STEP} from './course.js'
 import {$} from './ui.js'
 import {gamepads} from './pads.js'
 import {padMenu} from './padMenu.js'
@@ -13,6 +13,43 @@ export function controls(action){
  const key=code=>keys.has(code)
  const free=()=>document.body.classList.contains('roaming')
  const stick=$('stick'),thumb=stick.querySelector('b')
+ // A quick tap may begin and end between two paints. Keep the interval
+ // for solo physics ticks. The studio, gamepad and split-screen use sample().
+ const presses=[]
+ function down(id,button,at){
+  if(document.body.dataset.state!=='race'||pair()||free())return
+  // A replay or studio session may not consume any live ticks.
+  if(presses.length>=32){
+   const old=presses.findIndex(p=>p.up!==Infinity)
+   if(old>=0)presses.splice(old,1)
+  }
+  presses.push({id,button,at,up:Infinity,played:false})
+ }
+ function up(id,ms,cancel=false){
+  const i=presses.findLastIndex(p=>p.id===id&&p.up===Infinity)
+  if(i<0)return
+  if(cancel)presses.splice(i,1)
+  else presses[i].up=ms
+ }
+ function raceTick(frame,ms){
+  if(!presses.length)return frame
+  // Match the one nanosecond tolerance in cadence.js at tick boundaries.
+  ms+=1e-6
+  const pilot=controllers.pads[0]
+  const cmd={...frame,boost:latch||!!padHold||pilot.boost,brake:pilot.brake}
+  for(let i=presses.length-1;i>=0;i--){
+   const p=presses[i]
+   if(ms<p.at)continue
+   if(ms>=p.up){
+    presses.splice(i,1)
+    // Give a sub-tick tap one tick and ignore expired countdown inputs.
+    if(p.played||ms-p.up>=STEP*1000)continue
+   }
+   p.played=true
+   cmd[p.button]=true
+  }
+  return cmd
+ }
  const pointers=new Map()
  function hold(element,id){
   element.setPointerCapture(id)
@@ -26,6 +63,7 @@ export function controls(action){
   // player is still holding the accelerator and the steering stick.
   for(const [id,el] of pointers)if(el.hasPointerCapture(id))el.releasePointerCapture(id)
   pointers.clear()
+  presses.length=0
   latch=false;padHold=null
   keys.clear();boost.clear();brake.clear();held=orbit=null;steer=gas=0
   for(const p of pads){p.id=null;p.turn=0;p.boost.clear();p.brake.clear()}
@@ -39,29 +77,36 @@ export function controls(action){
   // Leave their jets on until the first manual control or a reset.
   padHold=source==null?controllers.ignition():null
   latch=source==null&&!padHold
-  if(typeof source==='string')keys.add(source)
+  if(typeof source==='string'){keys.add(source);down(source,'boost',0)}
   if(source?.pointerId!=null){
    const id=source.pointerId
    hold(document.body,id)
+   down(id,'boost',source.timeStamp)
    boost.add(id)
    $('gas').classList.add('pressed')
   }
  }
- document.body.addEventListener('lostpointercapture',e=>{
-  if(e.target!==document.body)return
-  boost.delete(e.pointerId)
+ function releaseJets(e){
+  if(e.target!==document.body||!boost.delete(e.pointerId))return
+  up(e.pointerId,e.timeStamp,e.type!=='pointerup')
   if(!boost.size)$('gas').classList.remove('pressed')
- })
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])document.body.addEventListener(event,releaseJets)
  addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||document.querySelector('dialog[open]'))return
   if(e.target?.type==='range'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.code))return
+  if(e.key==='Enter'&&e.target?.closest?.('a[href]'))return
   if((e.key==='Enter'||e.code==='Space')&&e.target instanceof HTMLButtonElement&&e.target.id!=='fireJets'&&e.target.matches(':focus-visible'))return
-  if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Enter','Space','Escape','KeyW','KeyS','KeyA','KeyD','KeyJ','KeyM','KeyV','KeyN','KeyR','KeyC','KeyP','KeyO','KeyG','KeyF','KeyE','KeyL','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Enter','Space','Escape','KeyW','KeyS','KeyA','KeyD','KeyJ','KeyB','KeyM','KeyV','KeyN','KeyR','KeyC','KeyP','KeyO','KeyG','KeyF','KeyE','KeyL','ShiftLeft','ShiftRight'].includes(e.code))return
   e.preventDefault()
+  if(!key(e.code)){
+   if(['ArrowUp','KeyW','Enter','Space'].includes(e.code))down(e.code,'boost',e.timeStamp)
+   if(['ArrowDown','KeyS','ShiftLeft','ShiftRight'].includes(e.code))down(e.code,'brake',e.timeStamp)
+  }
   keys.add(e.code)
   if(!e.repeat)action(e.code)
  })
- addEventListener('keyup',e=>keys.delete(e.code))
+ addEventListener('keyup',e=>{keys.delete(e.code);up(e.code,e.timeStamp)})
  // A finger can still be down when the results replace the race.
  // Finish that gesture on the held control. Otherwise the compatibility
  // click can activate a different button now underneath the finger.
@@ -73,13 +118,16 @@ export function controls(action){
   button.addEventListener('pointerdown',e=>{
    e.preventDefault()
    hold(button,e.pointerId)
+   if(m===boost||m===brake)down(e.pointerId,m===boost?'boost':'brake',e.timeStamp)
    m.add(e.pointerId)
    button.classList.add('pressed')
   })
-  button.addEventListener('lostpointercapture',e=>{
-   m.delete(e.pointerId)
+  const release=e=>{
+   if(!m.delete(e.pointerId))return
+   up(e.pointerId,e.timeStamp,e.type!=='pointerup')
    if(!m.size)button.classList.remove('pressed')
-  })
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,release)
  }
  press('gas',boost);press('brake',brake)
  for(const [id,p] of pads.entries()){
@@ -196,5 +244,5 @@ export function controls(action){
   }
   return {azimuth,elevation}
  }
- return {clear,center,sample,look,ignite,poll,bump:controllers.bump}
+ return {clear,center,sample,raceTick,look,ignite,poll,bump:controllers.bump}
 }

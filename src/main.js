@@ -3,6 +3,7 @@ import {league} from './league.js'
 import {intercom} from './radio.js'
 import {curtainTime,nightFlight,watchBridge} from './fireworks.js'
 import {STEP,clamp,ease,mix,ground} from './course.js'
+import {stepDue,afterStep} from './cadence.js'
 import {takeover,duelStep} from './takeover.js'
 import {arena} from './arena.js'
 import {searchlight} from './manhunt.js'
@@ -11,21 +12,23 @@ import {cruiseCamera} from './cruise/index.js'
 import {STOPS} from './tour.js'
 import {fly,UNICORN} from './airmail.js'
 import {airmarkers,flightCamera} from './skyway.js'
-import {fresh,step,decode,RECORD_COURSE} from './sim.js'
+import {fresh,step,decode} from './sim.js'
 import {AVENUE_TRACK} from './avenue.js'
-import {DEMO_TRACK} from './demoday.js'
+import {DEMO_TRACK,GONGS,demoCarry} from './demoday.js'
 import {resolution} from './resolution.js'
 import {environment} from './scene.js'
 import {racers,cameraRig} from './racers.js'
 import {effects} from './fx.js'
 import {display,$,state,codeDialog} from './ui.js'
-import {snapshot} from './podium.js'
+import {snapshot,decorateResult,finishCrop} from './podium.js'
+import {sharing} from './shareRide.js'
+import {nextRide} from './results.js'
 import {sound} from './sound.js'
 import {cameraForPrint,companyPhoto,photoDownload} from './photo.js'
 import {controls} from './input.js'
 import {swivel} from './swivel.js'
 import {booth,printReader} from './booth.js'
-import {challenge,pack,invite,unpack} from './reel.js'
+import {challenge,pack,invite} from './reel.js'
 import {opportunity,timeline,lastChance} from './rescue.js'
 import {theater} from './screening.js'
 import {program,atPalace,lobbyView} from './program.js'
@@ -38,7 +41,7 @@ import {traveller} from './tickets.js'
 import {pacer} from './paceCar.js'
 import {harbor} from './port.js'
 import {secondBell} from './prospectus.js'
-import {runAgain,routeOf,secondJump} from './takeTwo.js'
+import {runAgain,routeOf,secondJump,sideStart,demoTake} from './takeTwo.js'
 import {record as eightGongs,start as lastBend,lens as lastLens,heldTicks,finishShot,handoff,launchLens} from '../practice/turn.js'
 import {openingRun,bellStep} from './bellRun.js'
 import {raceLens} from './bellLens.js'
@@ -46,14 +49,9 @@ import {quotation} from './listing.js'
 import {ticker,quotationHud} from './exchange.js'
 
 function currentHouseGhost(){
- const row=pacer('F'),record=unpack(row.replay)
- if(!record)return null
- const run=fresh(382,false,record?.[RECORD_COURSE]||'old')
- for(const code of record){
-  if(run.phase!=='run')break
-  step(run,decode(code))
- }
- return buildRival('F',{...row,score:run.score})
+ // The validated pacer already contains a complete recording and its score.
+ // Avoid a second full simulation in the hot path.
+ return buildRival('F',pacer('F'))
 }
 function read(key){
  try{return localStorage.getItem('exit1-'+key)}catch{return null}
@@ -77,6 +75,7 @@ async function load(){
  await stage('Lighting up the Bay…')
  const canvas=$('world')
  const studio=__DEVELOPMENT__&&location.search.includes('studio')
+ const carryDemo=demoCarry()
  let g=fresh(382,false,'new')
  const env=await environment(canvas,g.objects,stage)
  await stage('Rounding up the crew…')
@@ -92,6 +91,7 @@ async function load(){
  const radio=intercom(audio,recall,save)
  let speech,firstBird=false,chairAngle
  let clock=0,mode='menu',pending=0,ending=0,kick=0,seen=0,intro=1
+ let slowOn=false,slowElapsed=0,slowUsed=false,demoRung=false
  let last=0,cam='chase',tape=null,rival=null,best=Number(recall('best'))||0
  let pixel=1
  const budget=resolution()
@@ -100,13 +100,13 @@ async function load(){
   setRival(null)
   if(course==='F')launch()
   else if(course==='P')roadshow()
-  else side(course==='B'?AVENUE_TRACK:DEMO_TRACK)
+  else side(course==='B'?AVENUE_TRACK:DEMO_TRACK,null,null,table.target?.run?.course)
  },()=>input.clear())
  const stadium=arena(env,riders)
  let match=null,seenB=0,countdown=0
- let afterFilm='end',recent=recall('premiere'),feature=null,stunt=null
+ let afterFilm='end',recent=recall('premiere'),feature=null,stunt=null,filmFromMenu=false
  let approach=0,branch=null,waiting=null
- const {share,openReader}=codeDialog(setRival)
+ const {share,openReader}=codeDialog(receiveRace)
  const press=booth({env,riders,restore:fit})
  const movie=theater({env,riders,sky,drawFx,stadium,audio,ui,studio,fit,share,preview,resume,frameIt:press.open,exit:leaveFilm,race:r=>{setRival(r);launch()}})
  function preview(state){
@@ -208,45 +208,53 @@ async function load(){
  }
  function leaveFilm(){
   change(afterFilm);input.clear()
-  if(mode==='race'&&!studio)audio.play()
+  if(mode==='menu'&&filmFromMenu)port.open('home')
+  if(mode==='race'&&!studio)audio.play(g.track?.key||!!g.ipo)
   if(mode==='race'&&firstBird){radio.start('bird');audio.fold();firstBird=false}
   last=performance.now()/1000
   render(0)
  }
  $('show').onclick=premiere
- $('watchStunt').onclick=$('watchRival').onclick=$('cut').onclick=$('duelCut').onclick=showFilm
+ $('watchRival').onclick=$('cut').onclick=$('duelCut').onclick=showFilm
  const guide=travelGuide({recall,save,capture:postcard,halt:pause,takeoff})
  guide.reset(g)
  const port=harbor({
-  v,passport,env,game:()=>g,mode:()=>mode,ledger:()=>({best,recent}),pause,play:playOuting,crew:riders.kit,read,save,
+  v,passport,env,game:()=>g,mode:()=>mode,ledger:()=>({best,recent}),pause,play:playOuting,start:fromMenu,shortcut:onKey,holdFilm:movie.hold,crew:riders.kit,read,save,
   launch:from=>{guide.dismiss();launch(true,null,false,from)},resetView:()=>{input.clear();input.center()}
  })
  function setRival(r){
   rival=r
   $('challenger').hidden=!r
-  $('watchStunt').hidden=!!r
   const join=r?.join!=null,win=r?.outcome==='landed'
   const lastJump=join&&!win&&r.frames[r.join].s>981&&r.frames[r.join].s<1050&&r.run.line.length===5&&
    r.run.events.filter(e=>e.kind==='hire'&&e.t<=r.join*STEP).length===5
-  $('premise').textContent=lastJump?'Five hires. One last jump.':join?win?'They made the ferry.':'This run ended badly.':'Your startup has 60 seconds of runway.'
-  $('objective').innerHTML=lastJump?'Hold <b>boost</b> to save the company.':join?win?'Take over and <b>beat their score.</b>':'Take the chair. <b>Change the ending.</b>':'Hire <b>3 cofounders.</b> Catch the ferry.'
-  $('goTitle').textContent=join?'Jump in':'Play'
-  if(!r&&/^#ES[1256]-/.test(location.hash)){
+  $('premise').textContent=lastJump?'Five hires. One last jump.':join?win?'They made the ferry.':'This run ended badly.':'60 seconds to the ferry.'
+  $('objective').innerHTML=lastJump?'Hold <b>boost</b> to save the company.':join?win?'Take over and <b>beat their score.</b>':'Take the chair. <b>Change the ending.</b>':'Hire <b>3 cofounders</b> on the way.'
+  $('go').dataset.play=join?'Jump in':'Play'
+  if(mode!=='pause')$('goTitle').textContent=$('go').dataset.play
+  $('streetChallenger').hidden=!r
+  $('streetTitle').textContent=$('go').dataset.play
+  $('streetPremise').textContent=$('premise').textContent
+  $('streetObjective').innerHTML=$('objective').innerHTML
+  if(!r&&/^#ES[125679]-/.test(location.hash)){
    try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   }
   $('rival').textContent=r?.join!=null?'Take over at '+(r.join*STEP).toFixed(2)+'s':r?'Ghost  ·  $'+r.score.toLocaleString('en-US')+' in '+r.time.toFixed(2)+'s':''
-  $('paste').textContent=r?'Clear ghost':'Race a ghost'
+  $('streetRival').textContent=$('rival').textContent
  }
  function change(m){
+  if(mode==='film')movie.close(false)
   document.activeElement?.blur()
-  if(m==='film'){radio.clear();speech=null}
+  if(m==='film'){filmFromMenu=$('manifest').open;radio.clear();speech=null}
   state(mode=m)
   table.transition(m,g)
-  $('lesson').hidden=m!=='end'||g.track?.key!=='demoDay'
+  $('pauseControls').hidden=m!=='pause'
+  $('lesson').hidden=m!=='end'||g.track?.key!=='demoDay'||g.outcome==='landed'
   document.body.classList.toggle('roadshow',!!g.ipo)
-  if(m!=='menu'){document.body.classList.remove('showmore');$('moreModes').setAttribute('aria-expanded','false')}
-  port?.update()
+  if(m!=='menu'&&m!=='pause')port.dismiss()
+  port.update()
  }
+ function toMenu(){title();port.open('home')}
  function volume(mute){
   const b=audio.toggle(mute)
   $('volume').querySelector('use').setAttribute('href',b?'#muted':'#sound')
@@ -269,6 +277,8 @@ async function load(){
   approach=0
   stadium.activate(match,playback)
   pending=ending=kick=seen=seenB=countdown=0
+  slowOn=false;slowElapsed=0;slowUsed=false
+  if(!playback&&g.track?.key==='demoDay'&&!demoRung)demoRung=recall('demoRung')==='1'
   ui.reset()
   input.clear();input.center()
   guide.reset(g)
@@ -279,11 +289,14 @@ async function load(){
   change('menu')
   render(0)
  }
- function launch(free=false,reel=null,visit=false,harborStart=undefined){
+ function launch(free=false,reel=null,visit=false,harborStart=undefined,revision){
   const skip=mode!=='menu'||ui.reduce
   if(!free&&!reel)port.visit('run')
   if(visit)port.visit('palace')
-  reset(free,null,!!reel);tape=reel
+  // A run launched by a score, an old photograph or a challenge must see
+  // the traffic on which the recording was made. Fresh races use the new route.
+  const route=revision??(free?null:table.target?.run?.course??rival?.run?.course)
+  reset(free,null,!!reel,route==='old'?fresh(382,false,'old'):null);tape=reel
   if(free){
    if(visit){
     g.arriving=true;approach=1
@@ -303,6 +316,7 @@ async function load(){
   change('race')
   if(!studio)audio.play()
   render(0)
+  last=performance.now()/1000
  }
  function roadshow(record=null,ready=null){
   if(!record)port.visit('bell')
@@ -320,9 +334,8 @@ async function load(){
   if(!studio)audio.play(true)
   render(0)
  }
- $('goPublic').onclick=()=>roadshow()
- function side(track,record=null,ready=null){
-  const at=ready?runAgain(routeOf(ready),ready.record):track.fresh()
+ function side(track,record=null,ready=null,revision){
+  const at=sideStart(track,record,ready,revision)
   reset(false,null,!!record,at)
   if(ready){
    branch={from:ready,guest:null,ready:record?0:1.28}
@@ -333,14 +346,55 @@ async function load(){
   $('keys').textContent='Steer with ← and → or A and D. Hold Space to boost. Hold ↓ while turning, then release to swing the team.'
   $('fingers').textContent='Drag to steer. Hold the bolt to boost. Hold Drift while turning, then release to swing the team.'
   change('race')
-  if(!studio)audio.play()
-  last=performance.now()/1000
+  if(!studio)audio.play(track.key)
   render(0)
+  last=performance.now()/1000
  }
- $('goSeriesB').onclick=$('seriesB').onclick=()=>side(AVENUE_TRACK)
- $('goDemoDay').onclick=$('demoDay').onclick=()=>side(DEMO_TRACK)
- const moreModes=open=>{document.body.classList.toggle('showmore',open);$('moreModes').setAttribute('aria-expanded',String(open))}
- $('moreModes').onclick=()=>moreModes(!document.body.classList.contains('showmore'))
+ function continueRide(){
+  if(mode!=='end')return
+  switch(nextRide(g)){
+   case 'seriesB':return side(AVENUE_TRACK)
+   case 'demoDay':return side(DEMO_TRACK)
+   case 'nextBell':return roadshow()
+  }
+ }
+ for(const id of ['seriesB','demoDay','nextBell'])$(id).onclick=continueRide
+ // Home and the paused game share one passport. Keep it underneath
+ // sheets such as scores, so closing one returns to the same card.
+ function fromMenu(id){
+  if(id==='menu/scores')return table.open()
+  if(id==='menu/ghost')return openReader()
+  if(id==='menu/practice')return $('lesson').click()
+  if(id==='menu/chair')return window.open('https://chimericlabs.xyz/games/play/take-the-chair/','_blank','noopener')
+  if(id==='menu/photo'){
+   if(mode==='film'){
+    const {seat}=movie.player.frame(movie.time)
+    return press.open(seat,null,seat.time)
+   }
+   if(mode==='invitation')return press.open(waiting.at,waiting.guest.run,waiting.at.time,()=>rescue())
+   if(mode==='menu')return press.open(g,null,clock,()=>launch())
+   return freeze()
+  }
+  if(id==='menu/last-gong')return playOuting('last-gong')
+  if(id==='menu/map'){
+   launch(true,null,false,null)
+   return guide.open()
+  }
+  if(id==='menu/whale'||id==='menu/sail')return launch(true,null,false,id==='menu/whale'?'blue':'new')
+  if(id==='menu/pair'||id==='ride/takeover')return startMatch(id==='menu/pair')
+  if(id==='sf')return launch(true,null,false,null)
+  if(id==='ride/palace'){launch(true,null,true);return premiere()}
+  if(id==='menu/trailers'){
+   const reel=program(recent,g).run
+   afterFilm='menu'
+   input.clear()
+   change('film')
+   movie.play(reel,null,false)
+   return
+  }
+  if(id==='ride/run')setRival(null)
+  playOuting(id.split('/')[1])
+ }
  function playOuting(key,invitation=null,reward=false){
   if(key==='series-b')return side(AVENUE_TRACK)
   if(key==='demo-day')return side(DEMO_TRACK)
@@ -391,8 +445,8 @@ async function load(){
   if(!studio&&!selection)audio.play()
   render(0)
  }
- function pause(){
-  if(mode==='race'&&(match?match.phase==='run':!g.outcome)){
+ function pause(force=false){
+  if(mode==='race'&&(force===true||(match?match.phase==='run':!g.outcome))){
    input.clear()
    $('pauseGoal').textContent=g.ipo?'Beat the shark to the opening bell. Collect gold for boost, then fly through the moving target.':g.track?g.track.goal:g.bay?.meeting?'Get to all six desks at once. Draw around the red fins. Each hire repeats your previous crossing.':g.bay?'Sail through a lit arch or choose a destination in your passport.':tape?'Watching your last run.':match?'Land with the bigger team. Boost into your rival to poach a hire.':g.buyout&&!g.buyout.result?'Dodge five sweeps. Brake, boost or swerve on red. Three bites cost you $1M.':g.flight?'Fly through nine funding rings to become a paper unicorn.':g.free?'Find six lost pitch slides around town.':'Pick up 3 cofounders and catch the last ferry.'
    audio.pause(true)
@@ -402,7 +456,7 @@ async function load(){
    last=performance.now()/1000
   }
  }
- function retry(){if(branch)resume(branch.from,branch.guest);else if(g.track)side(g.track);else if(g.ipo)roadshow();else if(g.bay)launch(true,null,false,g.bay.meeting?'clock':'new');else if(match)startMatch(match.local);else launch(g.free)}
+ function retry(){if(branch)resume(branch.from,branch.guest);else if(g.track)side(g.track,null,null,g.course);else if(g.ipo)roadshow();else if(g.bay)launch(true,null,false,g.bay.meeting?'clock':g.bay.whaleRun?'blue':'new');else if(match)startMatch(match.local);else launch(g.free)}
  function lens(){
   cam=cam==='chase'?'wide':'chase'
   $('lens').setAttribute('aria-label',cam==='wide'?'Chase camera':'Wide camera')
@@ -435,16 +489,21 @@ async function load(){
  function onKey(code){
   if(code==='KeyL'&&(mode==='menu'||mode==='end'))return table.open()
   if(code==='KeyM')volume()
+  else if(code==='KeyB'&&['race','pause','film','invitation'].includes(mode)){
+   if(!movie.recording)port.open('home')
+  }
   else if(mode==='invitation'){
    if(code==='Escape')leaveRamp(true)
    if(code==='KeyJ')leaveRamp(false)
    if(['Space','Enter','ArrowUp','KeyW'].includes(code))rescue(code)
   }
   else if(mode==='film')movie.key(code)
+  else if(mode==='menu'&&['Escape','KeyB','KeyG','KeyP'].includes(code))port.open('home')
   else if(code==='KeyN')hours()
   else if(code==='KeyO')freeze()
+  else if(code==='Escape'&&mode==='race')port.open('home')
   else if(code==='hide'){if(mode==='race')pause()}
-  else if(code==='Escape'||code==='KeyP'){if(['end','choice','winner'].includes(mode))title();else pause()}
+  else if(code==='Escape'||code==='KeyP'){if(['end','choice','winner'].includes(mode))toMenu();else pause()}
   else if(code==='KeyC'){input.center();lens()}
   else if(code==='KeyV'&&port&&mode!=='choice'&&!g.track&&(mode!=='race'||g.free))port.water()
   else if((g.ipo||g.track)&&(code==='KeyG'||code==='KeyE'))return
@@ -455,23 +514,36 @@ async function load(){
   else if(['Space','Enter','ArrowUp','KeyW'].includes(code)){
    if(mode==='menu')start()
    else if(mode==='choice')startMatch()
+   else if(mode==='end'&&nextRide(g))continueRide()
    else if(mode==='end'||mode==='winner')retry()
    else if(mode==='pause'&&code==='Enter')pause()
   }
  }
- $('go').onclick=start
- $('free').onclick=()=>launch(true)
- $('contest').onclick=()=>startMatch(false,true)
- $('leaveContest').onclick=$('versusHome').onclick=title
+ $('go').onclick=()=>mode==='menu'?start():port.close()
+ $('restartRun').onclick=retry
+ $('leaveContest').onclick=$('versusHome').onclick=toMenu
+ $('streetGo').onclick=start
+ $('streetWatch').onclick=showFilm
+ $('street').onclick=e=>{if(!e.target.closest('button,a'))start()}
  $('bot').onclick=()=>startMatch(false)
  $('pair').onclick=()=>startMatch(true)
  $('rematch').onclick=retry
  $('duelReplay').onclick=()=>startMatch(match.local,false,match.seats.map(s=>s.record.slice()))
- $('resume').onclick=$('hold').onclick=pause
+ $('resume').onclick=pause
+ $('pauseControls').onclick=()=>port.dismiss()
+ $('pauseBack').onclick=()=>port.open('home')
+ $('hold').onclick=()=>port.open('home')
  $('reset').onclick=$('retry').onclick=retry
- $('quit').onclick=$('home').onclick=title
- $('replay').onclick=()=>g.ipo?roadshow(g.record.slice()):g.track?side(g.track,g.record.slice()):launch(false,g.record.slice())
- $('share').onclick=()=>share(pack(g.record,g.course))
+ $('quit').onclick=$('home').onclick=toMenu
+ $('replay').onclick=()=>g.ipo?roadshow(g.record.slice()):g.track?side(g.track,g.record.slice(),null,g.course):launch(false,g.record.slice(),false,undefined,g.course)
+ const shareRun=sharing(finish=>share(pack(finish.record,finish.course)))
+ $('share').onclick=shareFinish
+ function shareFinish(){
+  if(mode!=='end'||g.free)return
+  const shot=$('result').querySelector('.sr-shot.has-shot canvas')
+  if(shot)shareRun(g,shot,()=>env.picture(finishCrop(g,canvas.width,canvas.height,env.camera,riders.kit)))
+  else $('notice').textContent='Waiting for your finish photo. Try again in a moment.'
+ }
  function postcard(id){
   const pt=STOPS[id],s=pt.s,f=Math.sign(pt.x),y=ground(s)
   const camera=env.camera
@@ -488,7 +560,7 @@ async function load(){
    camera.updateProjectionMatrix()
    env.paint(g,clock,s,142)
    portrait.getContext('2d').drawImage(canvas,0,0)
-  }finally{env.resize(innerWidth,innerHeight,pixel)}
+  }finally{env.resize(innerWidth,innerHeight,pixel,budget.light)}
   return portrait.toDataURL('image/jpeg',.91)
  }
  function photo(){
@@ -499,7 +571,7 @@ async function load(){
    env.paint(g,clock)
    card=companyPhoto(g,canvas)
   }finally{
-   env.resize(innerWidth,innerHeight,pixel);render(0)
+   env.resize(innerWidth,innerHeight,pixel,budget.light);render(0)
   }
   return card
  }
@@ -530,25 +602,34 @@ async function load(){
   openTake(strip.seek(t),g,null,challenge(invite(g.record,t,g.course)))
  }
  printReader({
-  openReader,ready:()=>mode==='menu'&&!press.active,
+  openReader,ready:()=>['menu','pause','film','invitation'].includes(mode)&&!press.active,
   enter:({frame,ghost,whole,lens})=>openTake(frame,whole??ghost?.run,lens,ghost)
  })
  $('volume').onclick=()=>volume()
  $('lens').onclick=lens
  if(recall('quiet')==='1')volume(true)
- const fromHash=()=>{
-  if(/^#ES[1256]-/.test(location.hash))setRival(challenge(location.hash.slice(1)))
+ function receiveRace(guest){
+  const take=demoTake(guest)
+  if(!take)return setRival(guest)
+  if(press.active||mode==='race'||mode==='choice')return
+  if($('raceDialog').open)$('raceDialog').close()
+  if(rival)setRival(null)
+  openTake(take.frame,take.whole,null)
  }
- if(document.body.dataset.invitation)setRival(challenge(document.body.dataset.invitation))
- fromHash();addEventListener('hashchange',fromHash)
+ const fromHash=()=>{
+  if(/^#ES[125679]-/.test(location.hash))receiveRace(challenge(location.hash.slice(1)))
+ }
  function events(){
   while(seen<g.events.length){
    const e=g.events[seen++]
    if(!tape&&!g.track)passport?.award(g,e)
    if(!tape&&!ui.reduce)input.bump(e.kind)
    if(e.kind==='deal'&&!tape)port.visit('money')
-   if(match)stadium.flash(0,e);else ui.flash(e)
+   // A curb bump on the way to a side gong can be the right turn.
+   if(match)stadium.flash(0,e)
+   else if(e.kind!=='wall'||!g.demoRules?.leader)ui.flash(e)
    audio.event(e,g)
+   if(e.kind==='smash'&&e.part==='gong'&&!tape&&!demoRung){demoRung=true;save('demoRung','1')}
    if(!g.track)radio.react(e,g)
    if(e.kind==='slide')guide.earn(e.index)
    if(e.kind==='round'&&g.rings===UNICORN)guide.horn()
@@ -562,12 +643,12 @@ async function load(){
    countdown-=used;dt-=used
   }
   pending+=dt
-  while(pending>=STEP&&match.phase==='run'){
+  while(stepDue(pending)&&match.phase==='run'){
    const [a,b]=match.seats,tick=match.tick
    const cmd=tape?decode(tape[0][tick]??63):control
    const two=tape?decode(tape[1][tick]??63):control?.two
    duelStep(match,cmd,two)
-   pending-=STEP;events()
+   pending=afterStep(pending);events()
    while(seenB<b.events.length){
     const e=b.events[seenB++];stadium.flash(1,e)
     if(match.local&&!tape&&!ui.reduce)input.bump(e.kind,1)
@@ -583,9 +664,25 @@ async function load(){
    }
   }
  }
- function advance(dt,control){
+ function updateDemoSlow(dt){
+  if(slowOn){
+   slowElapsed+=dt
+   // A miss ends the first lesson. The next gong must not extend it.
+   if(g.swing>0||slowElapsed>=3||g.lead.s>GONGS[0][1]+1||demoRung)slowOn=false
+   return
+  }
+  if(mode!=='race'||g.track?.key!=='demoDay'||g.course!=='demo'||g.demoRules?.leader!==true)return
+  if(tape||match||branch||g.free||rival||table.target)return
+  if(demoRung||slowUsed||g.gongs>0||g.line.length===0||g.swing>0)return
+  const gap=GONGS[0][1]-g.lead.s,v=Math.max(8,g.lead.v)
+  if(gap<=0||gap>.80*v)return
+  slowOn=true;slowElapsed=0;slowUsed=true
+ }
+ function advance(dt,control,now){
   if(mode==='film')return movie.advance(dt)
   if(mode==='pause'||mode==='invitation')return
+  if(mode==='race')updateDemoSlow(dt)
+  if(slowOn)dt*=.45
   if(mode==='race'||mode==='end'||mode==='winner')speech=radio.motion(dt)
   if(branch?.ready>0){
    const ate=Math.min(branch.ready,dt)
@@ -601,11 +698,14 @@ async function load(){
    dt-=eaten
   }
   pending+=dt
-  while(pending>=STEP&&g.phase==='run'&&mode==='race'){
-   const i=tape?decode(tape[g.tick]):control
+  while(stepDue(pending)&&g.phase==='run'&&mode==='race'){
+   // Replay by recorded tick. A missing sample is neutral, never full left.
+   const live=tape?decode(tape[g.tick]??63):
+    now!=null&&!g.free?input.raceTick(control,now-afterStep(pending)*1000):control
+   const i=tape?live:carryDemo(g,live)
    if(g.ipo)bellStep(g,i)
    else step(g,i)
-   pending-=STEP
+   pending=afterStep(pending)
    if(g.bay?.arrived){port.arrive();pending=0;break}
    if(g.free&&port?.jump(g))break
    kick*=.922
@@ -624,6 +724,7 @@ async function load(){
     const improved=won&&!tape&&!branch&&!g.free&&g.score>peak
     if(g.ipo)ticker(g,peak,improved)
     else ui.outcome(g,g.free?null:rival,peak,tape?null:branch,improved)
+    decorateResult(g)
     if(!tape&&!branch&&!g.free)table.result(g,won)
     if(improved){
      save(book,g.score)
@@ -650,7 +751,7 @@ async function load(){
    drawHunt(g,clock)
    if(!g.track)port?.showPort(g,null,clock)
   }
-  houseGhost??=currentHouseGhost()
+  if(!rival)houseGhost??=currentHouseGhost()
   const opponent=!match&&!tape&&!g.free&&mode==='race'?
    (!branch&&table.target)||(!g.ipo&&!g.track?rival||houseGhost:null):null
   raceGhost(g,opponent)
@@ -701,13 +802,13 @@ async function load(){
    $('show').hidden=!atPalace(g)
   }
   env.paint(g,clock,g.lead.s,pixel<.72?154:224)
-  snapshot(g,ending,canvas)
+  snapshot(g,ending,canvas,env.camera,riders.kit)
  }
  function fit(){
   if(press.active)return press.request()
   if(movie.recording)return
   pixel=studio?1:budget.fit(innerWidth,innerHeight,devicePixelRatio)
-  env.resize(innerWidth,innerHeight,pixel)
+  env.resize(innerWidth,innerHeight,pixel,budget.light)
   if(mode==='film')movie.draw(true)
   else if(mode==='invitation')preview(waiting.at)
   else render(0)
@@ -724,15 +825,16 @@ async function load(){
   const t=now/1000,d=last?Math.max(0,t-last):0
   last=t
   const previous=mode
-  if(!document.hidden&&!document.querySelector('dialog[open]'))input.poll(now,g)
+  if(!document.hidden)input.poll(now,g)
+  if(mode==='end'&&$('shareRide').open){requestAnimationFrame(frame);return}
   if(previous!==mode||last!==t){requestAnimationFrame(frame);return}
-  if(!press.active&&mode!=='pause'&&mode!=='invitation'&&!document.hidden){
+  if(!press.active&&mode!=='pause'&&mode!=='invitation'&&!(mode==='menu'&&document.querySelector('dialog[open]'))&&!document.hidden){
    if(mode==='race'&&d>0){
-    const next=budget.sample(pixel,d)
-    if(Math.abs(next-pixel)>.018){pixel=next;env.resize(innerWidth,innerHeight,pixel)}
+    const light=budget.light,next=budget.sample(pixel,d)
+    if(light!==budget.light||Math.abs(next-pixel)>.018){pixel=next;env.resize(innerWidth,innerHeight,pixel,budget.light)}
    }
    const delta=Math.min(.125,d)
-   advance(delta,input.sample())
+   advance(delta,input.sample(),now)
    render(delta)
   }
   requestAnimationFrame(frame)
@@ -742,6 +844,9 @@ async function load(){
  fit()
  await stage('Cleared for takeoff!')
  change('menu')
+ // The photo view needs the fitted camera and the menu behind it.
+ if(document.body.dataset.invitation&&!/^#ES[125679]-/.test(location.hash))receiveRace(challenge(document.body.dataset.invitation))
+ fromHash();addEventListener('hashchange',fromHash)
  const scores=/^#scores(?:\/([FDBP])(?:\/\d+)?)?$/.exec(location.hash)
  if(scores)table.open(scores[1]||'F')
  const returning=document.body.dataset.arrival==='port'||location.hash==='#bay'

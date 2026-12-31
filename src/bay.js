@@ -14,6 +14,7 @@ void main(){
 }`
 const skyPS=moonlight+`
 uniform float night;
+uniform float district;
 uniform sampler2D dirt;
 varying vec3 vRay;
 float cloud(vec2 p){
@@ -40,7 +41,21 @@ void main(){
  vec3 col=mix(base,cumulus,t);
  col+=vec3(1.,.56,.16)*pow(max(1.-diff*.92,0.),5.)*.95;
  col+=vec3(1.,.68,.37)*(.018/(diff*diff+.008)+11.*(1.-smoothstep(.023,.026,diff)));
- if(night>0.)col=mix(col,afterglow(d,a,t,haze),night);
+ if(night>0.){
+  vec3 late=afterglow(d,a,t,haze);
+  // Keep the weather, silhouette and moon. Change the hour on the two hills.
+  if(district==1.){
+   float value=dot(late,vec3(.31,.50,.19));
+   vec3 blue=mix(vec3(.094,.62,.88),vec3(.32,.45,1.),smoothstep(.08,.32,a));
+   late=mix(late,blue*value,.94)+vec3(.002,.014,.036);
+   late+=vec3(.14,.2,.25)*smoothstep(.65,1.6,value);
+  }else if(district==2.){
+   float glow=exp(-abs(a-.061)*8.);
+   late=late*vec3(1.18,.69,.52)+glow*vec3(.64,.135,.018);
+   late+=vec3(.09,.018,.012)*smoothstep(.05,.39,a);
+  }
+  col=mix(col,late,night);
+ }
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -160,7 +175,7 @@ function towers(scene){
 export function makeBay(scene,night){
  const rng=generator(17),dirt=seededNoise(rng)
  const sky=new T.Mesh(new T.SphereGeometry(1950,32,14),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{night,dirt:{value:dirt}},vertexShader:skyVS,fragmentShader:skyPS
+  side:T.BackSide,depthWrite:false,uniforms:{night,district:{value:0},dirt:{value:dirt}},vertexShader:skyVS,fragmentShader:skyPS
  }))
  sky.frustumCulled=false;sky.renderOrder=10;scene.add(sky)
  scene.background=new T.Color(0xbde5ef)
@@ -183,8 +198,10 @@ export function makeBay(scene,night){
  headlands(scene,rng)
  const harborArt=piers(scene)
  towers(scene)
- return (cam,time,s,above=0)=>{
-  applyLight()
+ return (cam,time,s,above=0,track)=>{
+  const district=track==='seriesB'?1:track==='demoDay'?2:0
+  sky.material.uniforms.district.value=district
+  applyLight(district)
   scene.fog.density=mix(.00335,.00182,clamp(above/57))
   sky.position.copy(cam.position)
   harborArt(time,s);lantern(time,s);drive(time,s)
@@ -196,5 +213,6 @@ export function makeBay(scene,night){
   sea.material.uniforms.clock.value=time
   const t=clamp(s/END)
   gate.children[0].material.color.setRGB(.6+.4*t,.66+.34*t,.78+.22*t)
+  return sun
  }
 }

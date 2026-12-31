@@ -37,6 +37,12 @@ test('a gong does not answer without a slingshot',()=>{
 test('no boost off the last ramp falls short',()=>{
  assert.equal(drive({boostEnd:false}).outcome,'missed')
 })
+test('holding boost straight through Demo Day still loses',()=>{
+ const g=freshDemo()
+ while(g.phase==='run')step(g,{steer:0,boost:true,brake:false})
+ assert.equal(g.gongs,0)
+ assert.notEqual(g.outcome,'landed')
+})
 test('an idle player earns no gong and no combo',()=>{
  const g=freshDemo()
  while(g.phase==='run')step(g,idle)

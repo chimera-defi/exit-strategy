@@ -54,6 +54,8 @@ export function makeTail(parent,spec) {
   // The tip trails in a second arc. Deform the actual positions and normals
   // so the shadow pass and the front view see the same surface.
   const around=new T.Vector3(-side*.355,.005,.483)
+  // A ring bends as a unit. The first rows at the bracket never move.
+  const stride=3*(sectors+1), first=Math.floor(.327*rows)+1
   let cloth, positions, normalsRest, weights
   function bind(){
     if(!heavy) return
@@ -61,10 +63,8 @@ export function makeTail(parent,spec) {
     const {position,normal}=cloth.attributes
     positions=position.array.slice()
     normalsRest=normal.array.slice()
-    weights=new Float32Array(position.count)
-    for(let i=0;i<position.count;i++){
-      weights[i]=smooth((Math.floor(i/(sectors+1))/rows-.327)/.607)
-    }
+    weights=new Float32Array(rows+1)
+    for(let j=first;j<=rows;j++) weights[j]=smooth((j/rows-.327)/.607)
     position.setUsage(T.DynamicDrawUsage)
     normal.setUsage(T.DynamicDrawUsage)
     cloth.boundingSphere.radius+=.35
@@ -79,16 +79,22 @@ export function makeTail(parent,spec) {
     const amplitude=.145*sin(wave-1.42)+fast*.058*sin(time*13)
       +.31*inertia-.059*steer+side*(.254*boost+.18*hit-.137*air+.065*look+.37*soggy+.148*victory*sin(time*8))
     const {position,normal}=cloth.attributes
-    for(let j=0,i=0;j<position.count;j++,i+=3){
+    for(let j=first;j<=rows;j++){
       const theta=weights[j]*amplitude
-      const c=cos(theta),s=sin(theta)
-      const x=positions[i]-around.x,y=positions[i+1]-around.y
-      position.array[i]=around.x+c*x-s*y
-      position.array[i+1]=around.y+s*x+c*y
-      normal.array[i]=c*normalsRest[i]-s*normalsRest[i+1]
-      normal.array[i+1]=s*normalsRest[i]+c*normalsRest[i+1]
+      const c=cos(theta),s=sin(theta),end=(j+1)*stride
+      for(let i=j*stride;i<end;i+=3){
+        const x=positions[i]-around.x,y=positions[i+1]-around.y
+        position.array[i]=around.x+c*x-s*y
+        position.array[i+1]=around.y+s*x+c*y
+        normal.array[i]=c*normalsRest[i]-s*normalsRest[i+1]
+        normal.array[i+1]=s*normalsRest[i]+c*normalsRest[i+1]
+      }
     }
-    normal.needsUpdate=position.needsUpdate=true
+    for(const a of [position,normal]){
+      a.clearUpdateRanges()
+      a.addUpdateRange(first*stride,a.array.length-first*stride)
+      a.needsUpdate=true
+    }
   }
   return {bind,update}
 }

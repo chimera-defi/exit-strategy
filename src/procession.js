@@ -251,34 +251,55 @@ export function carnival(root,x0){
  }
  const lantern=new T.LatheGeometry(shell,18)
  const lamp=new T.InstancedMesh(lantern,unlit(texture(512,256,silk)),88)
+ // Preserve the silk texture and motion when a lantern is only a few pixels.
+ const distant=new T.InstancedMesh(new T.LatheGeometry(shell.filter((_,i)=>!(i%4)),8),lamp.material,88)
+ lamp.name='Paper lanterns';distant.name='Distant lanterns'
  const tassel=new T.InstancedMesh(new T.CylinderGeometry(.048,.09,.38,6),new T.MeshBasicMaterial({color:0xffb620}),88)
  const string=new T.InstancedMesh(new T.CylinderGeometry(.026,.026,1,5),new T.MeshBasicMaterial({color:0x581b20}),120)
  const bob=new T.Object3D(),axis=new T.Vector3(0,1,0),temp=new T.Vector3()
- const rows=LANTERNS
- for(const m of [lamp,tassel,string]){root.add(m);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage)}
+ const rows=LANTERNS,glow=new T.Color(),here=new T.Vector3(),prev=new T.Vector3()
+ const batch=[lamp,distant,tassel,string]
+ for(const m of batch){root.add(m);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage)}
+ for(const m of [lamp,distant]){m.setColorAt(0,glow);m.instanceColor.setUsage(T.DynamicDrawUsage)}
  const put=m=>{bob.updateMatrix();m.setMatrixAt(m.count++,bob.matrix)}
- return (s,t,far)=>{
-  lamp.count=tassel.count=string.count=0
+ return (s,t,far,g)=>{
+  // A hit sends a chase of light down the street. Read the recorded impact
+  // rather than advancing a second clock, including during replay and seeks.
+  const hit=g?.gongs&&g.events.findLast(e=>e.part==='gong'&&Number.isFinite(e.worldS))
+  const front=hit?hit.worldS+(g.time-hit.t)*119:-999
+  lamp.count=distant.count=tassel.count=string.count=0
   for(const [j,z] of rows.entries()){
    if(z<s-5||z>s+far)continue
    const h=ground(z)+((j%3===0)?8.8:9.78),slant=j%2?.24:-.24
-   let prev
+   const light=z-s>65?distant:lamp
+   const pulse=Math.max(0,1-Math.abs(z-front)/34)
+   glow.setRGB(1+pulse*2.3,1+pulse*5,1+pulse*2)
    for(let i=-6;i<=6;i++){
     const x=i*2.15,y=h+.054*i*i,l=.84+.085*((i+j+6)%3)
-    const here=new T.Vector3(x+x0,y,-z+slant*x)
-    if(prev){
+    here.set(x+x0,y,-z+slant*x)
+    if(i!==-6){
      temp.subVectors(here,prev);bob.position.lerpVectors(here,prev,.5)
      bob.scale.set(1,temp.length(),1)
      bob.quaternion.setFromUnitVectors(axis,temp.normalize());put(string)
     }
-    prev=here
+    prev.copy(here)
     if(i===-6||i===6)continue
     bob.rotation.set(.05*Math.cos(t*2+j),i*.25+.1*t,.13*Math.sin(t*1.72+i+j))
-    bob.scale.setScalar(l)
-    bob.position.copy(here);bob.translateY(-l*.5);put(lamp)
+    light.setColorAt(light.count,glow)
+    bob.scale.setScalar(l*(1+.12*pulse))
+    bob.position.copy(here);bob.translateY(-l*.5);put(light)
     bob.translateY(-l*.69);put(tassel)
    }
   }
-  for(const m of [lamp,tassel,string])m.instanceMatrix.needsUpdate=true
+  for(const m of batch){
+   m.visible=!!m.count
+   if(!m.visible)continue
+   for(const a of [m.instanceMatrix,m.instanceColor]){
+    if(!a)continue
+    a.clearUpdateRanges()
+    a.addUpdateRange(0,m.count*a.itemSize)
+    a.needsUpdate=true
+   }
+  }
  }
 }

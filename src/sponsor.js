@@ -23,6 +23,7 @@ export function underwriter(g){
  }
  const w=b.whale
  w.u=(g.tick-w.start)*STEP/crossing
+ if(w.u>.63&&whaleFocus(g))b.missed=g.time
  if(w.u>=1){
   b.whale=null;b.nextBreach=g.tick+660
   return
@@ -38,12 +39,23 @@ export function underwriter(g){
  w.won=true;b.funded=g.time
  g.events.push({kind:'whale',x:a.x,s:a.s,y:a.y,id:++g.lastEvent,t:g.time})
 }
+const reward='Passport stamp + gold fins earned!'
+const retry='Missed · Menu → Restart'
+const release=1.6
+export function whaleFocus(g){
+ const b=g.bay
+ return !!b&&!!b.whaleRun&&b.funded==null&&b.missed==null
+}
 export function sponsorTip(g){
  const b=g.bay,w=b.whale
- if(b.funded&&g.time-b.funded<3.6)return 'Whale investor  ·  Gold tail earned!'
- if(!w||w.won||w.u>.61||w.remaining<5||abs(w.lateral)>17)return ''
+ if(b.route&&!b.whaleRun)return ''
+ if(b.funded!=null&&g.time-b.funded<3.6)return b.whaleRun&&g.boosting&&g.time-b.funded<release?'Release boost · '+reward:reward
+ if(b.whaleRun&&b.missed!=null&&g.time-b.missed<8)return g.boosting&&g.time-b.missed<release?'Release boost · '+retry:retry
+ if(!w)return whaleFocus(g)&&b.liner?'Hold boost under Blue':''
+ if(w.won||w.u>.63||w.remaining<-4)return ''
+ if(w.remaining<5||abs(w.lateral)>17)return ''
  // Stop prompting as soon as the remaining window is out of reach.
- if(w.remaining>(.63-w.u)*crossing*39+2)return 'Another whale in a few seconds'
- if(w.u<.39)return 'Whale investor  ·  Boost under the belly!'
- return 'Through the gold ring!'
+ if(w.remaining>(.63-w.u)*crossing*39+2)return ''
+ if(w.u<.39)return 'Hold boost · Under Blue'
+ return 'Hold boost · Through the gold ring!'
 }

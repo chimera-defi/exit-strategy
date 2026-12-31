@@ -1,6 +1,9 @@
 import {pack,unpack,invite,challenge} from './reel.js'
 import {replay} from './sim.js'
 import {openingReplay} from './bellRun.js'
+import {freshDemo} from './demoday.js'
+import {step,decode} from './sim.js'
+function replayDemo(record){const g=freshDemo('demo');for(const n of record)step(g,decode(n));return g}
 import {printTake,readTake} from './takeTwo.js'
 
 // A standard JPEG application segment (ITU T.81, B.2.4.6). Leave JFIF
@@ -42,7 +45,9 @@ export function filmStrip(frame,original,withEnding=false){
  if(frame.track||frame.ipo&&original&&withEnding)return printTake(frame,original)
  if(frame.ipo)return 'ES3-'+(frame.record.length?pack(frame.record,frame.course).slice(4):'')
  if(original)return invite(original.record,frame.tick,original.course)
- return frame.record.length?pack(frame.record,frame.course):'START'
+ // At tick zero there are no controls to carry the course prefix.
+ if(!frame.record.length)return frame.course==='new'?'START5':'START'
+ return pack(frame.record,frame.course)
 }
 
 const limits=[[0,3],[-Math.PI,Math.PI],[-.65,1.56],[.28,3.8],[-.5,.5],[0,1],[0,1]]
@@ -72,12 +77,14 @@ export function develop(data){
     const frame=openingReplay(input)
     return !frame.ipo.result?{frame,ghost:null,lens}:null
    }
-   const invited=code.startsWith('ES2-')||code.startsWith('ES6-')
-   const course=code.startsWith('ES5-')||code.startsWith('ES6-')?'new':'old'
+   const invited=/^ES[269]-/.test(code)
+   const course=/^ES(?:5|6|7|9)-/.test(code)||code==='START5'?'new':'old'
+   const version=code.startsWith('ES7-')||code.startsWith('ES9-')?'demo':course
    const ghost=invited?challenge(code):null
-   const record=ghost?ghost.record.slice(0,ghost.join):code==='START'?[]:unpack(code)
+   const atStart=code==='START'||code==='START5'
+   const record=ghost?ghost.record.slice(0,ghost.join):atStart?[]:unpack(code)
    if(!record)return null
-   const frame=replay(382,record,course)
+   const frame=version==='demo'?replayDemo(record):replay(382,record,course)
    return frame.phase==='run'?{frame,ghost,lens}:null
   }
  }catch{}

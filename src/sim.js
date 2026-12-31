@@ -24,7 +24,7 @@ export function fresh(seed=382,free=false,course='old'){
   lead:{x:0,s:0,y:3.25,v:19,vx:0,vy:0,lean:0,yaw:0,air:0,pitch:0,jump:false,hit:0,index:0},
   line:[],fuel:68,score:0,combo:0,peak:0,comboLeft:0,boost:0,boosting:false,steer:0,
   braking:false,drift:0,windup:0,swing:0,whips:0,pivot:null,pivots:0,slam:0,misses:0,breaks:0,near:0,airtime:0,lastWall:-10,
-  lastEvent:0,events:[],hands:-9,run:0,owed:0,outcome:null,record:[],first:0,endRamp:false,slides:0,destination:-1,rings:0,flight:null
+  lastEvent:0,events:[],hands:-9,run:0,owed:0,outcome:null,record:[],first:0,endRamp:false,slides:0,destination:-1,rings:0,flight:null,swingTime:.79,demoRules:null,releaseS:null,releaseT:-10,gongMiss:null
  }
  Object.defineProperty(game.record,RECORD_COURSE,{value:course,enumerable:false,configurable:true,writable:true})
  return free?startCruise(game):game
@@ -101,9 +101,10 @@ function resolve(g,o,a,ox){
   loc.speed=Math.abs(a.v)
  }
  if(o.kind==='gong'){
+  const brush=a.index===0&&g.demoRules?.leader&&g.swing<=0
   g.gongs++
   g.fuel=Math.min(100,g.fuel+19)
-  emit(g,'smash',a,{...loc,value:points(g,3000),whip:true})
+  emit(g,'smash',a,{...loc,value:points(g,brush?g.demoRules.brush:3000),whip:!brush,brush,count:g.gongs})
  }else if(o.kind==='hire'){
   joinTeam(g,o.index,ox,loc)
  }else if(o.kind==='fuel'){
@@ -169,9 +170,10 @@ function drive(g,input){
  const release=g.braking&&!input.brake
  g.braking=allowed&&input.brake&&a.s<END
  g.swing=Math.max(0,g.swing-dt)
- if(release&&g.windup>=.23&&g.line.length&&g.swing<=0&&a.s<END-18){
+ if(release&&g.windup>=(g.demoRules?.minWindup??.23)&&g.line.length&&g.swing<=0&&a.s<END-18){
   const dir=Math.sign(g.steer)||Math.sign(a.vx)||1
-  g.swing=.79
+  g.swing=g.swingTime||.79
+  g.releaseS=a.s;g.releaseT=g.time
   for(const [j,c] of g.line.entries())c.vx+=dir*(6+j*1.6)
   emit(g,'swing',a,{dir})
  }
@@ -179,7 +181,8 @@ function drive(g,input){
  g.boost=mix(g.boost,+g.boosting,1-Math.exp(-dt*13))
  const grade=-slope(a.s)
  const drifting=g.braking&&Math.abs(g.steer)>.2
- g.windup=drifting&&g.swing<=0?g.windup+dt:0
+ const winding=(g.demoRules?.leader?g.braking:drifting)&&g.swing<=0
+ g.windup=winding?g.windup+dt:0
  g.drift=mix(g.drift,+drifting,1-Math.exp(-dt*8))
  const top=17.8+grade*21+g.boost*13.8
  if(a.s<END){
@@ -192,8 +195,9 @@ function drive(g,input){
  }
  const prev=a.s
  a.s+=a.v*dt
- const target=g.steer*(12+.072*a.v+g.drift*5.7)
- const grip=a.air>0?2.45:g.braking?4.7:7.8
+ const demoSteer=!!g.demoRules?.leader
+ const target=g.steer*(12+.072*a.v+g.drift*5.7)*(demoSteer?1.42:1)
+ const grip=a.air>0?2.45:g.braking?(demoSteer?6.25:4.7):7.8
  a.vx=mix(a.vx,target,1-Math.exp(-dt*grip))
  a.x+=a.vx*dt
  const track=g.track,x0=track?.x0||0
@@ -320,7 +324,11 @@ function contacts(g){
   const x=distX(o,g.time)
   for(const p of actors){
    if(gong){
-    if(!p.index||g.swing<=0||!g.track.ring(p,o))continue
+    const leadOk=!p.index&&g.demoRules?.leader
+    if(leadOk){
+     const brush=g.swing<=0
+     if(brush?!(Math.abs(p.x-o.x)<=1.25&&g.track.ring(p,o)&&Math.abs(p.s-o.s)<=.5):!g.track.ring(p,o))continue
+    }else if(!p.index||g.swing<=0||!g.track.ring(p,o))continue
     resolve(g,o,p,x)
     break
    }
@@ -342,6 +350,18 @@ function contacts(g){
    g.taken.add(o.id)
    g.misses++
    emit(g,'miss',a,{index:o.index})
+  }
+  if(o.kind==='gong'&&!g.taken.has(o.id)&&o.s<last.s-.6&&(!g.gongMiss||g.gongMiss.id!==o.id)){
+   const r=g.demoRules||{releaseMin:12,releaseMax:21}
+   let reason='Swing wider'
+   if(g.releaseS!=null&&g.time-g.releaseT<3.2){
+    const d=o.s-g.releaseS
+    if(d>=0&&d<=60){
+     if(d>r.releaseMax)reason='Too early'
+     else if(d<r.releaseMin)reason='Too late'
+    }
+   }
+   g.gongMiss={id:o.id,t:g.time,reason}
   }
   if((o.kind==='taxi'||o.kind==='parked'||o.kind==='tram')&&o.s<last.s-o.d*.5-1&&!g.taken.has(o.id)){
    g.taken.add(o.id)
