@@ -352,7 +352,11 @@ export function display(){
    return
   }
   const delta=r?Math.round(s-r.s):null
-  show($('gap'),rival&&!replay?(r?'Ghost  '+(delta>=0?'+':'')+delta+' m':'Ghost finished'):'')
+  const gap=$('gap'),text=rival&&!replay?(r?'Ghost  '+(delta>=0?'+':'')+delta+' m':'Ghost finished'):''
+  if(text&&document.body.classList.contains('ferryRun')){
+   if(gap.dataset.split!=='ghost')gap.dataset.split='ghost'
+  }else if(!text||gap.dataset.split==='ghost')delete gap.dataset.split
+  show(gap,text)
  }
  function outcome(g,rival,best,branch,improved){
   $('photo').hidden=!!g.track
@@ -393,7 +397,7 @@ export function codeDialog(setRival){
  dialog.querySelector('form').onsubmit=e=>{
   if(e.submitter?.value!=='go'||sharing)return
   const r=challenge(field.value.trim().split('#').at(-1))
-  if(r)setRival(r)
+  if(r)setRival(r,true)
   else{
    e.preventDefault()
    show($('feedback'),'Couldn’t open that run. Copy the whole race code, including its prefix.')

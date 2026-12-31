@@ -41,7 +41,8 @@ export function league(start,closed){
   $('notice').textContent=won?(gap>0?'Beat '+target.name+' by '+cash(gap):gap<0?cash(-gap)+' behind '+target.name:'Dead heat with '+target.name):'Target  ·  '+at
   $('retry').firstChild.nodeValue='Rematch '
  }
+ function clear(){target=null;entry=null}
  function open(key=course){board.open(key,entry)}
  button.onclick=()=>open()
- return {transition,result,open,get target(){return target}}
+ return {transition,result,clear,open,get target(){return target}}
 }
