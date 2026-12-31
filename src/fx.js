@@ -67,11 +67,22 @@ function ringMap(){
   return Math.exp(-(d/.042)*(d/.042))*clamp((1-r)/.12)
  })
 }
+// A spark and a full burst share storage. Upload just the live prefix, including
+// when the previous draw did not consume its range (e.g. a hidden view).
+function finishPool(mesh,n){
+ mesh.count=n;mesh.visible=n>0
+ if(!n)return
+ const matrix=mesh.instanceMatrix,color=mesh.instanceColor
+ matrix.clearUpdateRanges();matrix.addUpdateRange(0,n*16)
+ color.clearUpdateRanges();color.addUpdateRange(0,n*3)
+ matrix.needsUpdate=color.needsUpdate=true
+}
 function spritePool(scene,map,max,oriented=false){
- const mat=new T.MeshBasicMaterial({map,transparent:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false})
+ const mat=new T.MeshBasicMaterial({map,transparent:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true,toneMapped:false})
  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,max)
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.setColorAt(0,tint.setRGB(1,1,1))
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  mesh.count=0;scene.add(mesh)
  let n=0
  const right=new T.Vector3(),up=new T.Vector3(),pdir=new T.Vector3()
@@ -79,7 +90,6 @@ function spritePool(scene,map,max,oriented=false){
   start(camera){
    n=0
    if(camera){
-    camera.updateMatrixWorld()
     const e=camera.matrixWorld.elements
     right.set(e[0],e[1],e[2]).normalize()
     up.set(e[4],e[5],e[6]).normalize()
@@ -106,12 +116,7 @@ function spritePool(scene,map,max,oriented=false){
    mesh.setColorAt(n,col)
    n++
   },
-  end(){
-   mesh.count=n;mesh.visible=n>0
-   if(!n)return
-   mesh.instanceMatrix.needsUpdate=true
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
-  }
+  end(){finishPool(mesh,n)}
  }
 }
 function flatPool(scene,map,max){
@@ -129,6 +134,7 @@ function flatPool(scene,map,max){
  const mesh=new T.InstancedMesh(geo,mat,max)
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.setColorAt(0,tint.setRGB(1,1,1))
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  mesh.count=0;scene.add(mesh)
  let n=0
  return {
@@ -139,12 +145,7 @@ function flatPool(scene,map,max){
    dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);mesh.setColorAt(n,col)
    n++
   },
-  end(){
-   mesh.count=n;mesh.visible=n>0
-   if(!n)return
-   mesh.instanceMatrix.needsUpdate=true
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
-  }
+  end(){finishPool(mesh,n)}
  }
 }
 function coinPool(scene,max){
@@ -153,6 +154,7 @@ function coinPool(scene,max){
  const mesh=new T.InstancedMesh(geo,mat,max)
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.setColorAt(0,tint.setRGB(1,1,1))
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  mesh.count=0;scene.add(mesh)
  let n=0
  return {
@@ -163,12 +165,7 @@ function coinPool(scene,max){
    dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);mesh.setColorAt(n,col)
    n++
   },
-  end(){
-   mesh.count=n;mesh.visible=n>0
-   if(!n)return
-   mesh.instanceMatrix.needsUpdate=true
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
-  }
+  end(){finishPool(mesh,n)}
  }
 }
 export function effects(scene,hero,camera){
@@ -195,7 +192,7 @@ export function effects(scene,hero,camera){
     mesh.setColorAt(n,col&&col.isColor?col:tint.setHex(col))
     n++
    },
-   end(){mesh.count=n;mesh.visible=n>0;if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}}
+   end(){finishPool(mesh,n)}
   }
   all.push(batch)
   return batch
@@ -355,6 +352,7 @@ export function effects(scene,hero,camera){
   }
  }
  return function update(g,time,extra=0,reduce=false,priming=0){
+  camera?.updateMatrixWorld()
   for(const p of all)p.start(camera)
   trail(g,extra,reduce)
   const a=g.lead

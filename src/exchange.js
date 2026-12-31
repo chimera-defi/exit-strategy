@@ -1,27 +1,34 @@
 import {clamp} from './course.js'
 import {closingTime,BELL_RADIUS} from './bellRun.js'
-import {OPENING,SPLASH,LIFT,UNDER,ABOVE,STRIKE,bellX,bellY} from './bellLine.js'
+import {OPENING,SPLASH,BLUE,LIFT,UNDER,ABOVE,STRIKE,bellX,bellY} from './bellLine.js'
 import {$,show} from './ui.js'
 
 const metres=v=>Math.abs(Math.round(v))+' m'
-const cue=(m,t)=>{
+const touch=()=>typeof matchMedia==='function'&&matchMedia('(pointer:coarse),(max-width:680px)').matches
+export const cue=(m,t)=>{
  if(m.result)return ''
- if(t<3.36)return 'Beat the shark to the opening bell'
+ if(t<3.36)return 'Hold boost · Beat the shark'
  if(m.stage==='street'){
-  if(m.d>984)return 'Keep going  ·  The chairs float!'
+  if(m.d>984)return 'Pier ahead · Hold boost'
   if(m.stamps>0&&t-m.earned<1.14)return 'A million bucks. And fuel!'
-  return 'Steer through $  ·  Hold boost'
+  return 'Steer for $ to refuel'
  }
- if(m.stage==='pier')return 'Deploying floats'
+ if(m.stage==='pier')return 'Chairs float · Hold boost'
  if(m.blue&&t-m.splash<4.59)return 'Blue bought us 3 seconds!'
- if(m.stage==='water')return m.d<SPLASH+84?'Boost under Captain Blue':'Carve through the gold'
- if(m.d<LIFT+42)return 'Unfolding the wings'
- if(m.d<UNDER-35)return 'Tap Roll or ↓ in flight'
- if(m.d<UNDER+45)return 'Duck!'
- if(m.d<ABOVE-103)return 'Bank toward the city'
- if(m.d<ABOVE-21)return 'Over the bridge'
+ if(m.stage==='water'){
+  if(m.d<BLUE-20)return 'Keep boosting on water'
+  return m.d<SPLASH+84?'Hold boost under Blue':'Carve through the gold'
+ }
+ if(m.d<LIFT+42)return 'Wings open automatically'
+ if(m.d<UNDER-35)return touch()?'Tap Roll · $150K + fuel':'↓ Roll · $150K + fuel'
+ if(m.d<UNDER+45)return 'Underpass is automatic'
+ if(m.d<ABOVE-103)return 'Aim through the gold'
+ if(m.d<ABOVE-21)return 'Boost over the bridge'
  return ''
 }
+
+// Steering right raises lane, which lowers world x at the finish (line(STRIKE).dx < 0).
+export const finalDirection=(to,aligned)=>aligned?'Hold the line!':to>0?'Steer right  →':'←  Steer left'
 
 export function quotationHud(g,replay){
  const m=g.ipo
@@ -30,7 +37,7 @@ export function quotationHud(g,replay){
  const to=g.lead.x-bellX(g.time)
  const aligned=Math.hypot(to,g.lead.y-bellY(g.time))<=BELL_RADIUS
  const lead=delta>=0?'Pip +'+metres(delta):'Shark +'+metres(delta)
- const alert=final?aligned?'Hold the line!':to>0?'Steer right  →':'←  Steer left':cue(m,g.time)
+ const alert=final?finalDirection(to,aligned):cue(m,g.time)
  show($('watch').firstElementChild,'Opening bell')
  show($('timer'),remaining.toFixed(1))
  $('watch').classList.toggle('danger',remaining<9.6)

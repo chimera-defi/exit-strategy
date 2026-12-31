@@ -1,0 +1,210 @@
+/* The passport opens at the departures board. The chart and tickets
+   move between that board and the two detailed views. */
+#manifest {
+ --gutter:max(3.2vw,env(safe-area-inset-left),16px);
+ overscroll-behavior:contain;touch-action:pan-y;
+}
+#manifest[data-view=home] {
+ inset:0;margin:0 auto;width:100%;height:100%;max-height:100dvh;max-width:none;
+ background:#081927;color:var(--milk);border:none;overflow-x:hidden;
+ scrollbar-color:#446476 #081927
+}
+#manifest[data-view=home]::backdrop{background:#081927}
+#manifest:not([data-view=home]) :is(#departureHall,#sections,#menuTools),
+#manifest[data-view=home] :is(#birdPass,#stampBook,#sortStops){display:none}
+#manifest[data-view=home] header{
+ z-index:4;padding:max(8px,env(safe-area-inset-top)) var(--gutter) 8px;
+ border-bottom:1px solid #6f9caa4a;background:#061521;gap:12px
+}
+#manifest[data-view=home] nav{border:0;gap:4px}
+#manifest[data-view=home] nav button{
+ color:#d5e6ed;font-size:clamp(19px,1.7vw,23px);padding:4px 17px
+}
+#manifest[data-view=home] nav button[aria-pressed=true]{color:var(--ink);background:var(--sun);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+#manifest[data-view=home] nav button:hover{background:#fff3d3;color:var(--ink)}
+#menuTools{display:flex;align-items:center;gap:12px}
+#menuTools button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:40px;font:var(--sport);font-size:18px;text-transform:uppercase}
+#menuTools button:hover{color:var(--sun)}
+#menuTools svg{width:21px;height:21px}
+#menuTools :is(#leaders,#hours) svg{color:var(--sun)}
+#manifest[data-view=home] #closePassport{margin:0;color:var(--mint);border-color:#68ffbf80}
+
+#crossingProblem:not(:empty){position:sticky;z-index:3;top:66px;background:#82290a;color:white;padding:10px var(--gutter)}
+#departureHall{
+ display:grid;grid-template-columns:2fr 1fr;
+ background:#13384c;box-shadow:0 6px 21px #02122099
+}
+#manifest #start{
+ position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ isolation:isolate;overflow:hidden;padding:clamp(25px,3vw,54px) var(--gutter);
+ gap:clamp(16px,1.9vw,38px);text-align:left;background:#062238
+}
+#breach,#start:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#breach{object-fit:cover;object-position:68% 47%}
+#start:after{
+ content:'';background:linear-gradient(90deg,#03131ff0 0%,#041529b9 21%,#08122600 61%),
+ linear-gradient(0deg,#071827d9,transparent 35%)
+}
+#manifest #start .branding{position:static;transform:rotate(-5deg);transform-origin:left center}
+#manifest #start .branding .flag{font-size:clamp(10px,1vw,15px);letter-spacing:.13em;margin-bottom:.62em}
+#manifest #start .wordmark{font-size:clamp(45px,5.5vw,110px)}
+#manifest #brief{position:static;width:auto;letter-spacing:-.02em;color:white;font-size:clamp(14px,1.37vw,22px)}
+#manifest #brief .actions{margin:1em 0 .36em;justify-content:flex-start;gap:1.6em}
+#manifest #go{font-size:clamp(29px,2.7vw,48px);min-height:50px;padding:.29em .7em .34em .75em;gap:.92em}
+#manifest[data-resume] #go{background:var(--mint);box-shadow:0 .13em #047364;color:var(--ink)}
+#manifest[data-resume] #brief :is(#premise,#objective,#challenger){display:none}
+#pauseControls{align-self:flex-start;min-height:44px;margin-top:2px;padding:.4em .07em;color:var(--mint)}
+#manifest #challenger{margin-top:5px}
+#manifest #challenger .link{font-size:1.1em;margin-inline:6px;color:var(--sun)}
+#manifest #how{
+ position:static;transform:none;width:auto;font-size:clamp(9px,.83vw,14px);
+ color:#fff7d9;letter-spacing:.07em;margin-top:-.6em;text-shadow:0 1px 5px #031525
+}
+#bayMap{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;background:#14384c}
+#bayMap canvas{width:100%;height:100%;min-height:0;object-fit:fill}
+#sailHome{
+ width:100%;color:var(--mint);background:#0b2936;border-top:1px solid #448496;
+ text-transform:uppercase;font:var(--sport);font-size:clamp(19px,1.7vw,26px);padding:10px 0;min-height:44px
+}
+#sailHome svg{height:.84em;width:.84em;margin-left:.25em}
+#sailHome:hover{background:var(--mint);color:var(--ink)}
+#blueHome{
+ position:absolute;bottom:7%;right:5%;padding:0 12px;min-height:44px;background:#061521c9;color:#fff4d5;
+ border:1px solid #fff3d3a6;transform:skewX(-6deg);font:var(--sport);font-size:clamp(18px,1.55vw,24px);text-transform:uppercase
+}
+#blueHome svg{height:.85em;width:.85em;margin-left:.4em;color:var(--mint)}
+#blueHome:hover{border-color:var(--mint);color:var(--mint)}
+#sections{
+ display:flex;align-items:center;gap:clamp(14px,2.4vw,36px);padding:6px var(--gutter);
+ border-bottom:1px solid #355262;background:#0f2636
+}
+#sections button{
+ display:block;min-height:42px;font:var(--sport);font-size:clamp(17px,1.6vw,23px);
+ color:#c8e1e9;text-transform:uppercase
+}
+#sections button:hover{color:var(--sun)}
+#manifest[data-view=home] #rack{padding:0 var(--gutter) max(40px,env(safe-area-inset-bottom))}
+#manifest[data-view=home] #tickets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(11px,1.3vw,26px)}
+#tickets .sectionTitle{
+ display:flex;grid-column:1/-1;align-items:center;gap:.45em;letter-spacing:0;
+ color:var(--milk);margin:clamp(12px,1.5vw,30px) 0 0;font-size:clamp(25px,2.3vw,44px);
+ scroll-margin-top:calc(65px + env(safe-area-inset-top))
+}
+#tickets .sectionTitle:before{content:'';background:var(--hot);width:.21em;height:.8em;transform:skewX(-16deg)}
+#tickets .sectionTitle:after{content:'';background:#294351;height:1px;flex:1}
+#manifest[data-view=home] #tickets button{
+ display:flex;flex-direction:column;align-items:stretch;aspect-ratio:auto;background:#112c3d;
+ border:0;border-bottom:3px solid #274657;border-radius:4px;box-shadow:0 3px 4px #010f1b58;
+ white-space:normal;text-align:left;overflow:hidden;scroll-margin-top:76px
+}
+#manifest[data-view=home] #tickets button:after{display:none}
+#manifest[data-view=home] #tickets button:is(:hover,:focus-visible){
+ translate:0 -3px;background:#1a3e50;border-color:var(--sun);outline:2px solid var(--sun);outline-offset:1px
+}
+#manifest[data-view=home] #tickets img{position:static;width:100%;height:auto;aspect-ratio:2.24;z-index:auto;object-position:center 45%}
+#manifest[data-view=home] #tickets small{top:8px;left:8px;transform:skewX(-7deg);font-size:11px}
+#manifest[data-view=home] #tickets span{
+ position:static;color:var(--milk);padding:11px 14px 0;letter-spacing:0;
+ font-size:clamp(23px,2vw,38px);text-shadow:none
+}
+#manifest[data-view=home] #tickets p{color:#d1e4ee;font:500 clamp(13px,1.1vw,18px)/1.32 Arial,sans-serif;margin:5px 14px 13px}
+#manifest[data-view=home] #tickets [hidden]{display:none}
+#utility #hold{
+ display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:92px;
+ font:var(--sport);font-size:21px;text-transform:uppercase;padding:0 13px;
+ border-radius:23px;background:#061522ee;box-shadow:inset 0 0 0 1px #fff3d385,0 1px 4px #03142752
+}
+body:is([data-state=invitation],[data-state=film]):not(:has(#screening.making)) #utility #hold{display:flex}
+body[data-state=film] #utility{z-index:9}
+@media(min-aspect-ratio:1/1){
+ body[data-state=film] #theater{right:calc(var(--edge) + 155px)}
+}
+body[data-state=film]:has(.scrubbing) #utility{top:calc(var(--up) + 52px)}
+#headcount{right:calc(var(--edge) + 276px)}
+@media (max-aspect-ratio:1/1){#headcount{right:var(--edge)}}
+@media (max-height:510px) and (orientation:landscape){#headcount{right:calc(var(--edge) + 186px)}}
+/* Keep hires below the tools on narrower landscapes so the timer stays legible. */
+@media (orientation:landscape) and (max-width:1000px){
+ #headcount{top:calc(var(--up) + 48px);right:var(--edge);height:30px;padding:0 .6em;gap:5px}
+ #headcount svg{width:18px}
+ #headcount strong{font-size:21px}
+}
+[data-state=menu] #utility button,[data-state=menu] :is(#streetGo,#streetWatch),[data-state=race] #utility #hold{min-width:44px;min-height:44px}
+#utility #hold svg{width:19px;height:19px}
+#utility #hold:hover{background:#de4312}
+@media (max-width:1000px){
+ #manifest[data-view=home] header .flag,#menuTools #hours span{display:none}
+ #manifest[data-view=home] nav button{padding-inline:11px}
+ #manifest[data-view=home] #tickets{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #departureHall{grid-template-columns:1.74fr 1fr}
+ #manifest #start .wordmark{font-size:5.7vw}
+ #manifest #start{padding-block:26px;gap:16px}
+ #manifest #brief{font-size:14px}
+ #manifest #how{font-size:9px}
+}
+@media (max-width:760px){
+ #menuTools span,#manifest[data-resume] #menuTools #leaders{display:none}
+ #menuTools{gap:0}
+ #manifest[data-view=home] header{padding: max(4px,env(safe-area-inset-top)) 10px 4px;gap:4px}
+ #manifest[data-view=home] nav{gap:0}
+ #manifest[data-view=home] nav button{padding-inline:8px;font-size:18px}
+ #manifest[data-view=home] #closePassport{font-size:17px;padding-inline:7px}
+ #manifest[data-view=home] #trip{font-size:16px;margin:0;padding-inline:4px}
+ #manifest[data-view=home] #tickets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #manifest #how{display:none}
+ #manifest #start{padding-block:20px;gap:12px}
+ #manifest #brief{font-size:13px}
+ #manifest #start .wordmark{font-size:6.7vw}
+ #utility #hold{gap:4px;font-size:18px;padding:0 10px;min-width:74px;height:38px}
+ #utility #hold svg{width:16px;height:16px}
+}
+@media (max-width:620px){
+ #manifest header{flex-wrap:wrap}
+ #manifest header #ticketCount{display:none}
+ #manifest #closePassport{padding-inline:7px}
+ #manifest #trip{margin:0}
+ #manifest{--gutter:max(12px,env(safe-area-inset-left))}
+ #departureHall{display:block}
+ #manifest #start{padding:23px 18px 18px;gap:15px;min-height:225px}
+ #manifest #start .wordmark{font-size:10vw}
+ #manifest #start .branding .flag{font-size:9px}
+ #manifest #brief{font-size:clamp(12px,3.3vw,16px);text-shadow:0 1px 5px #031225,0 1px 1px #031225}
+ #manifest #start:after{background:linear-gradient(90deg,#021428ec,#031325a1 23%,transparent 56%),linear-gradient(0deg,#071827db,transparent 39%)}
+ #manifest #breach{object-position:58% 47%}
+ #manifest #brief .actions{margin-top:11px}
+ #manifest #go{font-size:25px;padding:.29em .72em .32em;min-height:44px}
+ #manifest #challenger .link{font-size:16px}
+ #manifest #rival{display:block;font-size:12px}
+ #blueHome{bottom:9%;font-size:17px;padding-inline:8px;min-height:40px}
+ #manifest[data-resume] #blueHome{display:none}
+ #bayMap{display:block}
+ #bayMap canvas{height:max(187px,53vw)}
+ #sailHome{position:absolute;top:3%;left:3%;width:auto;min-height:36px;font-size:16px;padding:5px 8px;border:1px solid #68ffbf81}
+ #sections{gap:0;justify-content:space-between;padding-block:2px}
+ #sections button{font-size:clamp(14px,4.14vw,20px)}
+ #manifest[data-view=home] #tickets{gap:11px}
+ #manifest[data-view=home] #tickets span{font-size:clamp(20px,5.5vw,26px);padding:9px 10px 0}
+ #manifest[data-view=home] #tickets p{margin:4px 10px 10px;font-size:13px}
+ #manifest[data-view=home] #tickets img{aspect-ratio:1.82}
+ #manifest[data-view=home] #tickets small{top:6px;left:6px;font-size:10px}
+ #manifest[data-view=home]:has(#trip:not([hidden])) #menuTools #leaders{display:none}
+ #manifest[data-view=home][data-resume]:has(#trip:not([hidden])) #hours{display:none}
+}
+@media (max-width:540px){
+ body.roaming[data-state=race] #utility #lens{position:absolute;top:calc(100% + 50px);right:0}
+ body.roaming #waypoint{max-width:calc(100vw - 2 * var(--edge) - 181px)}
+ body.roaming #waypoint>span{min-width:0}
+ body.roaming #where{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:380px){
+ #manifest[data-view=home] nav button{font-size:16px;padding-inline:6px}
+ #manifest[data-view=home] #closePassport{padding-inline:5px;font-size:16px}
+ #manifest[data-view=home] #trip span{display:none}
+ #manifest[data-view=home] #trip:after{content:'s'}
+ #manifest[data-view=home] #menuTools button{min-width:35px}
+ #manifest[data-view=home] #menuTools #leaders{display:none}
+ #manifest[data-view=home]:has(#trip:not([hidden])) #hours{display:none}
+ #utility #hold{min-width:66px;padding:0 7px;font-size:17px}
+}
+
+#pauseBack{margin-right:1em;color:var(--mint)}

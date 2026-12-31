@@ -56,11 +56,11 @@ export function skyLights(scene,hemi,sun,fill,night){
  const top=tint(0xa3ceff,0x779ada),bottom=tint(0xe3bccf,0x765286)
  const key=tint(0xffbf7c,0x8cc2ff),bounce=tint(0xbde0ff,0xffa070)
  const haze=tint(0xb9d1de,0x463a78)
- let previous
- return ()=>{
+ let previous,area
+ return (district=0)=>{
   const n=night.value
-  if(n===previous)return
-  previous=n
+  if(n===previous&&district===area)return
+  previous=n;area=district
   top(hemi.color,n);bottom(hemi.groundColor,n)
   key(sun.color,n);bounce(fill.color,n)
   hemi.intensity=mix(1.02,1.08,n)
@@ -68,5 +68,14 @@ export function skyLights(scene,hemi,sun,fill,night){
   fill.intensity=mix(.72,1.12,n)
   scene.environmentIntensity=mix(.5,.34,n)
   haze(scene.fog.color,n)
+  if(n&&district===1){
+   scene.fog.color.set(0x255378)
+   hemi.color.set(0x80bff6);hemi.groundColor.set(0x39437c)
+   sun.color.set(0x83dcff);fill.color.set(0x9ebaff)
+  }else if(n&&district===2){
+   scene.fog.color.set(0xad4752)
+   hemi.color.set(0xffc383);hemi.groundColor.set(0x9b4960)
+   sun.color.set(0xffb164);fill.color.set(0xffdbbc)
+  }
  }
 }

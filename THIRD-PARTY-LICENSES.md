@@ -27,3 +27,5 @@ Read from each package's `package.json` and `LICENSE` in the locked install.
 All other geometry, models, animation, code and writing in this tree are the project's own work; see `README.md`. No open-source licence is granted for the game itself, its art or its audio.
 
 The 30 Dec shine pass adds no new third-party packages or bundled assets; all new effects and artwork are the project's own work.
+
+The 31 Dec release adds no third-party packages. New pictures in `art/menu/` and `art/shores/` were made for this game and our other games; the new course tracks `art/closing-parade.mp3` and `art/last-car.mp3` were added by the Astra team with the 31 Dec release.

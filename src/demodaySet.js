@@ -5,7 +5,7 @@ import {kicker} from './road.js'
 import {objects} from './objects.js'
 import {texture,quad} from './art.js'
 import {bronze,carnival} from './procession.js'
-import {DEMO_TRACK,GONG,REACH,demoCourse,gongX,ARCS,BATON,HEAD,PAN,SWEEP,malletLength} from './demoday.js'
+import {DEMO_TRACK,GONG,REACH,demoCourse,gongX,ARCS,BATON,HEAD,PAN,SWEEP,malletLength,DEMO_RULES} from './demoday.js'
 
 const trim=new T.MeshBasicMaterial({color:0xffba24,toneMapped:false})
 const silk=new T.MeshStandardMaterial({color:0xb81231,emissive:0x620d09,roughness:.65})
@@ -19,6 +19,7 @@ const socketMat=new T.MeshStandardMaterial({color:0x9a6520,metalness:.72,roughne
 const bulbMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false})
 const amber=new T.MeshBasicMaterial({color:0xffad2b,toneMapped:false,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
 const warmCream=new T.Color(0xffe9b0), warmGold=new T.Color(0xffcc78), bulbOff=new T.Color(0x3d2012), bulbLit=new T.Color(0xffdf8a)
+const bandMat=trim.clone();bandMat.transparent=true;bandMat.opacity=.68;bandMat.depthWrite=false
 
 const box=(root,w,h,d,x,y,z,mat)=>{
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
@@ -238,8 +239,27 @@ export function demodaySet(scene,night){
   box(post,.34,.31,.34,x,y+.16,-o.s,trim)
   box(post,3.72,.24,.31,o.x,y+3.61,-o.s,silk)
   box(post,3.9,.082,.39,o.x,y+3.78,-o.s,trim)
-  root.add(obj,post)
-  return {obj,post,face,shock,o}
+  // A bright gold arrow marks the next gong.
+  const marker=new T.Group()
+  const arrow=new T.Mesh(new T.ConeGeometry(.78,1.75,4),trim)
+  arrow.rotation.x=Math.PI;arrow.rotation.y=Math.PI/4
+  marker.add(arrow)
+  marker.position.set(o.x,y+5.05,-o.s)
+  marker.visible=false
+  root.add(obj,post,marker)
+  // Gold road panels sit where letting go swings the tail into the rim.
+  const band=new T.Group()
+  const from=DEMO_RULES.demo.releaseMin,to=DEMO_RULES.demo.releaseMax
+  for(let s0=o.s-to;s0<o.s-from;s0+=4){
+   const length=Math.min(4,o.s-from-s0),mid=s0+length/2
+   const strip=new T.Mesh(new T.BoxGeometry(15.2,.028,length),bandMat)
+   strip.position.set(x0,ground(mid)+.055,-mid)
+   strip.rotation.x=Math.atan((ground(mid+.5)-ground(mid-.5)))
+   band.add(strip)
+  }
+  band.visible=false
+  root.add(band)
+  return {obj,post,face,shock,o,marker,band}
  })
  // Milestones over the road, between the street's own landmarks.
  const arches=ARCS.map(([words,s])=>{
@@ -296,12 +316,20 @@ export function demodaySet(scene,night){
   update(g,time,far){
    const s=g.lead.s,near=d=>d>s-20&&d<s+far
    props(g,time,far)
-   lights(s,time,far)
+   lights(s,time,far,g)
    strikeWith(g)
    for(const r of ramps){r.obj.visible=near(r.s);r.timer.value=time}
    for(const a of arches)a.arch.visible=near(a.s)
+   const nextGong=g.objects.find(o=>o.kind==='gong'&&!g.taken.has(o.id)&&o.s>g.lead.s-3)
    for(const a of stands){
     a.obj.visible=a.post.visible=near(a.o.s)
+    const next=!!nextGong&&a.o.id===nextGong.id
+    a.marker.visible=next&&a.obj.visible
+    if(a.marker.visible){
+     a.marker.position.y=ground(a.o.s)+5.05+Math.sin(time*5.2)*.2
+     a.marker.rotation.y=time*2.1
+    }
+    a.band.visible=next&&a.obj.visible&&a.o.s-8<s+far
     if(!a.obj.visible)continue
     // Derive the pulse from the impact, even on a seek or a second race.
     const strike=g.taken.has(a.o.id)&&g.events.findLast(e=>e.part==='gong'&&e.object===a.o.id)

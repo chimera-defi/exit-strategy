@@ -42,6 +42,7 @@ export function board(g,gates,from){
 export function onward(g,docks,lake){
  board(g,docks,'sf')
  g.bay.liner=lake?'jin':'bay'
+ g.bay.whaleRun=true
 }
 export const PIER=END-37
 export function onPier(g){

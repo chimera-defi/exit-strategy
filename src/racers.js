@@ -135,9 +135,8 @@ export function racers(scene,night,stamps=new Set(),local=false){
     const stand=pose(g,a,j,g.ipo?0:ending,time,match)
     const {x,y:yy,s,f:lift,angle,wet}=stand
     const headshot=bird&&pre
-    const stagger=i&&!other&&!g.ipo&&!g.track&&!g.outcome&&!wet&&lift<.02
-     ?(Math.sign(a.x-g.lead.x)||(j%2?-1:1))*(.58+.42*(j>>1)):0
-    const px=headshot?(other?1.12:-1.12):x+stagger
+    // Keep the seat and its tow points on the collision path, even as the spring crosses centre.
+    const px=headshot?(other?1.12:-1.12):x
     root.position.set(px,yy+.018+bob,-s)
     const rear=!i&&g.line.length>0&&g.time-(g.events.findLast(e=>e.kind==='hire'||e.kind==='steal')?.t??-4)
     const glance=i||g.outcome?0:rear!==false&&rear>=0&&rear<1.6?ease(clamp(.8-Math.abs(rear-.8))/.8):0
@@ -229,15 +228,23 @@ export function cameraRig(cam){
   // Look over the train's shoulder on narrow screens. Straight down the
   // centre, the last hire hides the driver as soon as the street levels out.
   const shoulder=p&&!g.duel&&!orbit?ease(clamp((nt-.8)/3.35)):0
-  const side=close?.42+shoulder*.18:Math.min(p?1.24:3.28,nt*.98)+shoulder*2.85
+  // Lift with the first hire, then ease to one side for the ferry jump.
+  // The chairs and their tow lines stay on the path used for contacts.
+  const crew=close&&!g.duel&&!g.track&&!g.ipo&&!g.free&&!orbit?ease(clamp(trail)):0
+  const ferrySide=crew*1.45*ease(clamp((a.s-END+28)/35))
+  const side=close?.42+shoulder*.18+ferrySide:Math.min(p?1.24:3.28,nt*.98)+shoulder*2.85
   const dx=close?Math.sin(yaw)*distance+Math.cos(yaw)*side:(Math.cos(yaw)*(driftOff+drift+side) + Math.sin(yaw)*distance)
   const cy=launch?Math.max(a.y+2.7,g.track?ground(a.s)+4:ground(END)+6+clamp((a.s-END+24)/30)*1.42):
    Math.max(a.y+(close?1.5+steady*1.35:2.08),ground(camS)+(close?.85+steady*1.35:2.01))
   const pos=V(x0+clamp(a.x-x0+dx,-11.56,11.56),cy+(close?nt*.05+shoulder*.15:nt*.54+shoulder*1.72)+(ride?1.65:0),-camS)
+  pos.y+=crew*1.15
   const tilt=mix(0,1,clamp((a.s-8)/18))
   const targetY=mix(a.y,ground(a.s+4),.62*tilt)
   const ahead=close?6.0+speed*2.2+g.boost*1.6:3.63
-  const target=V(close?a.x-Math.sin(yaw)*ahead:a.x+a.vx*.088-Math.sin(yaw)*3,launch?a.y-.55:targetY+(close?.56+steady*1.75+speed*.34+nt*.02:1.23-nt*.11),-a.s-ahead*Math.cos(yaw))
+  const streetY=targetY+(close?.56+steady*1.75+speed*.34+nt*.02:1.23-nt*.11)
+  // Blend into the deck view over the approach instead of snapping at 28 m.
+  const aimY=crew?mix(streetY,a.y-.55,ease(clamp((a.s-END+35)/14)))-crew*.8:launch?a.y-.55:streetY
+  const target=V(close?a.x-Math.sin(yaw)*ahead:a.x+a.vx*.088-Math.sin(yaw)*3,aimY,-a.s-ahead*Math.cos(yaw))
   // Leave the fifth chair a little more room on the inside of a turn.
   target.x-=shoulder*(close?0:.69)
   // Along the sidewalk a conventional chase camera can end up inside
@@ -259,8 +266,8 @@ export function cameraRig(cam){
    const f=ease(clamp(ending/1.22)),deck=g.outcome==='landed'||g.outcome==='solo'||g.outcome==='quiet'
    const x=deck?g.track?g.track.rideX(g.time):ferryX(g.boatTime??g.time):a.x,y=deck&&!g.track?deckY():deck&&g.gongs!=null?ground(g.track.pose):a.y
    const z=deck?g.track?-g.track.pose:-DECK.front-8.5:-a.s
-   const dx=g.duel?0:p?0:g.track&&deck?-3.4:-2.28
-   const dist=g.track&&deck?p?clamp(6.2/cam.aspect,8,15):9.6:g.duel?p?clamp(8.35/cam.aspect,8.35,29):clamp(13.97/cam.aspect,7.75,14):p?clamp(4.31/cam.aspect,5.4,13.2):6.08
+   const dx=g.duel||p||deck?0:-.55
+   const dist=g.track&&deck?p?clamp(6.2/cam.aspect,8,15):9.6:g.duel?p?clamp(8.35/cam.aspect,8.35,29):clamp(13.97/cam.aspect,7.75,14):p?clamp(5.38/cam.aspect,5.55,16):6.95
    pos.lerp(V(x+dx+.14*Math.cos(time*.65),y+(g.track&&deck?3.3:p?2.45:1.79),z+dist),f)
    target.lerp(V(x+dx,y+(g.duel?(p?-1.36:-.48):p?-1.83:1.16),z),f)
   }

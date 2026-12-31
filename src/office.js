@@ -142,6 +142,14 @@ export function ferry(scene){
  const seal=quad(9,9,new T.MeshBasicMaterial({map:dot,transparent:true,opacity:.93}),0,.041,1)
  seal.rotation.x=-Math.PI/2
  root.add(seal)
+ const guide=prop('Landing guides')
+ for(const d of [-1,1])guide.box(d*5.72,.026,9,.28,.028,9.4,0xffffff,d*.055)
+ const lamps=guide.finish()
+ for(const m of lamps.children){
+  m.material=new T.MeshBasicMaterial({vertexColors:true,color:0xcaffef,toneMapped:false,fog:false})
+  m.castShadow=false;m.receiveShadow=false;m.name='Landing guide lamps'
+ }
+ root.add(lamps)
  const banner=faceSign('SHIP IT','#ff521e','#fffcee',5,1.24,{line:true})
  place(root,banner,0,5.94,-13.56)
  scene.add(root)

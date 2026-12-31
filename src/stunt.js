@@ -21,10 +21,10 @@ function direct(g){
   brake:air>=.24&&air<.277||brake.some(([a,b])=>s>=a&&s<b)
  }
 }
-export function stuntRun(){
- const g=fresh()
+export function stuntRun(course='old'){
+ const g=fresh(382,false,course)
  while(g.phase==='run')step(g,direct(g))
- return challenge(pack(g.record))
+ return challenge(pack(g.record,g.course))
 }
 
 // A five-second playable trailer. The driver releases the jets at the last

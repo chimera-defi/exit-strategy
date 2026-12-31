@@ -60,7 +60,14 @@ export function theater({env,riders,sky,drawFx,stadium,audio,ui,studio,exit,race
   if(!studio)audio.pause(paused)
   controls()
  }
- function close(){
+ let playOnReturn=false
+ function hold(active){
+  if(active){
+   playOnReturn=player&&!paused&&!stopped&&!recording
+   if(playOnReturn)pause()
+  }else if(playOnReturn&&paused)pause()
+ }
+ function close(returnToGame=true){
   if(!player)return
   if(recording){recording.abort();return}
   if(!studio)audio.stop()
@@ -68,7 +75,8 @@ export function theater({env,riders,sky,drawFx,stadium,audio,ui,studio,exit,race
   if(editor.active)editor.clear()
   original=challenger=null
   player=null
-  exit()
+  playOnReturn=false
+  if(returnToGame)exit()
  }
  function advance(dt){
   if(paused||stopped||recording||!player)return
@@ -168,5 +176,5 @@ export function theater({env,riders,sky,drawFx,stadium,audio,ui,studio,exit,race
   close()
   race(guest)
  }
- return {play,close,advance,draw,key,jump,get time(){return time},get player(){return player},get recording(){return !!recording}}
+ return {play,close,hold,advance,draw,key,jump,get time(){return time},get player(){return player},get recording(){return !!recording}}
 }

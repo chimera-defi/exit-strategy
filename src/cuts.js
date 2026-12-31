@@ -126,7 +126,7 @@ export function projection(g,m=null){
  let race,duel
  function restart(){
   duel=m?takeover(true,m.seed):null
-  race=duel?.seats[0]??fresh(g.seed)
+  race=duel?.seats[0]??fresh(g.seed,false,g.course)
   race.slides=g.slides;race.unicorn=g.unicorn;race.shades=g.shades
  }
  restart()

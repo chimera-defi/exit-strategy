@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sightlines} from './crowd/sight.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import day from '../art/kloppenheim_03_puresky_1k.hdr'
 import {celebration} from './fireworks.js'
@@ -60,18 +61,57 @@ function finishing(renderer){
    gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,{tex:{value:rt.texture},bloom:{value:glowA.texture},strength:{value:.5},night:{value:0}})
  const scene=new T.Scene(),plane=new T.Mesh(quad,grade)
  plane.frustumCulled=false;scene.add(plane)
- const draw=(mat,target)=>{plane.material=mat;renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,camera)}
+ const draw=(mat,target)=>{plane.material=mat;renderer.setRenderTarget(target);if(!renderer.autoClear)renderer.clear();renderer.render(scene,camera)}
+ const fullSamples=rt.samples
  let width=1,height=1
  return {
-  resize(w,h){
+  resize(w,h,light){
    width=Math.max(1,Math.round(w));height=Math.max(1,Math.round(h))
+   const samples=light?0:fullSamples
+   if(rt.samples!==samples){
+    rt.samples=samples
+    // Changing the format alone also requires a new framebuffer.
+    if(rt.width===width&&rt.height===height)rt.dispose()
+   }
    rt.setSize(width,height)
    const qw=Math.max(1,width>>2),qh=Math.max(1,height>>2)
    for(const t of [wide,glowA])t.setSize(qw,qh)
   },
-  render(sc,cam,night){
+  // One print at the display size of the photo, only after the player asks.
+  // Use the current poses, light and grade. Leave the game camera and canvas alone.
+  async picture(sc,cam,night,{sw,sh,x,y,w,h}){
+   if(renderer.getRenderTarget()||renderer.getScissorTest()||renderer.getContext().isContextLost())return
+   const W=1200,H=660,band=w*H/W,frame=cam.clone()
+   frame.setViewOffset(sw,sh,x,y+(h-band)*.28,w,band)
+   const target=new T.WebGLRenderTarget(W,H,{depthBuffer:false})
+   const before=[width,height,rt.samples===0]
+   const pixels=new Uint8Array(W*H*4)
+   let read
+   try{
+    this.resize(W,H,true)
+    this.render(sc,frame,night,target)
+    read=renderer.readRenderTargetPixelsAsync(target,0,0,W,H,pixels)
+   }finally{
+    // Three submits the copy before its first await. A player can leave
+    // while the GPU finishes, so restore all live state synchronously.
+    const gl=renderer.getContext()
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
+    renderer.setRenderTarget(null)
+    target.dispose()
+    this.resize(...before)
+   }
+   await read
+   if(!pixels[3])return
+   const still=document.createElement('canvas')
+   still.width=W;still.height=H
+   const ctx=still.getContext('2d'),image=ctx.createImageData(W,H)
+   for(let j=0;j<H;j++)image.data.set(pixels.subarray(j*W*4,(j+1)*W*4),(H-1-j)*W*4)
+   ctx.putImageData(image,0,0)
+   return still
+  },
+  render(sc,cam,night,output=null){
    if(renderer.getScissorTest()||renderer.getRenderTarget())return renderer.render(sc,cam)
-   renderer.setRenderTarget(rt);renderer.clear();renderer.render(sc,cam)
+   renderer.setRenderTarget(rt);if(!renderer.autoClear)renderer.clear();renderer.render(sc,cam)
    draw(lift,wide)
    const step=blur.uniforms.step.value
    const qw=wide.width,qh=wide.height
@@ -82,7 +122,7 @@ function finishing(renderer){
    grade.uniforms.strength.value=T.MathUtils.lerp(.25,.55,night)
    grade.uniforms.night.value=night
    plane.material=grade
-   renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,camera)
+   renderer.setRenderTarget(output);if(!renderer.autoClear)renderer.clear();renderer.render(scene,camera)
   }
  }
 }
@@ -117,19 +157,26 @@ export async function environment(canvas,course,stage){
  storeCity(scene)
  lightWindows(scene,night)
  const evening=evenings(scene,night,road.lane)
- const crowds=[createCrowd({ground,seed:757})]
+ const cull=sightlines(),crowds=[createCrowd({ground,seed:757})]
+ let shadowSize=1536
  scene.add(crowds[0].root)
  const sets={},builders={seriesB:avenueSet,demoDay:demodaySet}
- function resize(width,height,ratio=1){
-  renderer.setPixelRatio(ratio)
-  renderer.setSize(width,height,false)
+ function resize(width,height,ratio=1,light=false){
+  // setPixelRatio followed by setSize used to allocate two drawing buffers.
+  if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setDrawingBufferSize(width,height,ratio)
   camera.aspect=width/height
   camera.updateProjectionMatrix()
-  finish.resize(width*ratio,height*ratio)
+  shadowSize=light?1024:1536
+  finish.resize(Math.floor(width*ratio),Math.floor(height*ratio),light)
  }
  function paint(g,t,s=g.lead.s,far=220,view=0,film=false){
   const above=Math.max(0,g.lead.y-ground(s))
-  bay(camera,t,s,above);boat(g.boatTime??g.time);road.update(s,far,g.free||film||!!g.track,above,g.lead.x,t)
+  const sun=bay(camera,t,s,above,g.track?.key)
+  if(sun.shadow.mapSize.x!==shadowSize){
+   sun.shadow.mapSize.set(shadowSize,shadowSize)
+   sun.shadow.map?.setSize(shadowSize,shadowSize)
+  }
+  boat(g.boatTime??g.time);road.update(s,far,g.free||film||!!g.track,above,g.lead.x,t)
   drawAvenues(g,t,far,above)
   edges(s,g.lead.x,t)
   officeExterior(s,g.free,film)
@@ -138,7 +185,7 @@ export async function environment(canvas,course,stage){
   for(const s of Object.values(sets))s.root.visible=s===set
   if(g.track){
    // Hide the main street's props while the other course is running.
-   drawProps({...g,lead:{...g.lead,s:-9999},free:false},t,0)
+   drawProps(g,t,0)
    set.update(g,t,far)
   }else drawProps(g,t,far)
   evening(g)
@@ -147,8 +194,9 @@ export async function environment(canvas,course,stage){
    scene.add(crowds[view].root)
   }
   for(const [i,c] of crowds.entries())c.root.visible=i===view
-  crowds[view].update({x:g.lead.x,s,time:t,speed:g.lead.v,free:g.free||!!g.track})
+  crowds[view].update({x:g.lead.x,s,time:t,speed:g.lead.v,free:g.free||!!g.track,visible:cull(camera,sun)})
   finish.render(scene,camera,night.value)
  }
- return {renderer,camera,scene,resize,paint,night,salute:celebration(scene,night),setShow:drawAvenues.setShow}
+ const picture=crop=>finish.picture?.(scene,camera,night.value,crop)
+ return {renderer,camera,scene,resize,paint,night,picture,salute:celebration(scene,night),setShow:drawAvenues.setShow}
 }

@@ -1,9 +1,5 @@
-#stuntDeck #goPublic{color:var(--mint);letter-spacing:.055em}
-#brief :is(#goSeriesB,#goDemoDay),#result :is(#seriesB,#demoDay){color:var(--sun);white-space:nowrap;grid-column:2 / 6}
-/* The title keeps Play and the levels in front; everything else waits under More. */
-body[data-state=menu]:not(.showmore) :is(#stuntDeck,#utility #worlds){display:none}
-body.showmore #how{visibility:hidden}
-#stuntDeck #goPublic:before{content:'↗';margin-right:.22em}
+#result :is(#seriesB,#demoDay){color:var(--sun);white-space:nowrap;grid-column:2 / 6}
+body[data-state=menu] #utility #worlds{display:none}
 #rivalAt{display:none}
 body.roadshow #rivalAt{display:block;position:absolute;top:0;width:11px;height:13px;transform:translateX(-50%);background:var(--hot);clip-path:polygon(0 0,100% 0,51% 100%)}
 body.roadshow #run>i,body.roadshow #headcount svg{display:none}
@@ -14,44 +10,56 @@ body.roadshow #replayMark.behind{color:var(--sun)}
 body.roadshow #headcount strong{color:var(--milk)}
 body.roadshow #result:not(:has(#rideBlue[hidden])) #replay{grid-column:2 / 4}
 @media (max-aspect-ratio:1/1){
- #stuntDeck{max-width:96vw}
- [data-state=menu] #stuntDeck{gap:2.1vw}
- #stuntDeck .link{font-size:min(3.12vw,14px)}
- #stuntDeck{width:96vw;flex-wrap:wrap;justify-content:center}
- [data-state=menu] #stuntDeck{gap:0 5vw}
  body.roadshow #replayMark{top:calc(var(--up) + 10vh)}
  body.roadshow #mission{left:50%;right:auto;transform:translateX(-50%) skewX(-5deg);bottom:calc(var(--low) + 7.24vh);font-size:min(2.93vw,1.55vh)}
  body.roadshow #result #replay{grid-column:2 / 4}
  body.roadshow #result:has(#cut[hidden]) #home{grid-column:4 / 6}
  body.roadshow #result .extras #playFrame{grid-column:2 / 6}
 }
-@media (max-height:510px) and (orientation:landscape){
- [data-state=menu] #stuntDeck{gap:1.55vw;font-size:min(1.38vw,11px)}
- #stuntDeck .link{font-size:inherit}
-}
 
 #gongCount{position:absolute;top:calc(var(--up) + 52px);right:var(--edge);background:#491526e8;border-left:4px solid #ffbd26;color:#ffdc81;transform:skewX(-6deg);font:var(--sport);font-size:clamp(16px,1.8vw,25px);text-transform:uppercase;padding:.12em .48em}
 #gongCount span{margin-right:.45em;font-size:.81em}
 #gongCount.paid{border-color:var(--mint);color:var(--mint);background:#081926ef}
+body[data-district=seriesB].sideStreet{--route:#75e5ff}
+body[data-district=demoDay].sideStreet{--route:#ffb44d}
+.sideStreet #watch:not(.danger) strong{color:var(--route,var(--sun))}
+.sideStreet #progress{background:var(--route,var(--sun))}
+.sideStreet #mission:not(.hot){box-shadow:-4px 0 var(--route,var(--sun))}
 .sideStreet #mission{font:var(--sport);font-size:clamp(17px,1.8vw,30px);letter-spacing:.03em;padding:.35em .76em;box-shadow:-4px 0 var(--sun)}
 @media(max-aspect-ratio:1/1){
- #gongCount{top:calc(var(--up) + 78px)}
+ #gongCount{top:calc(var(--up) + 84px)}
+ #headcount{top:calc(var(--up) + 48px)}
  .sideStreet #mission{right:auto;left:50%;bottom:calc(var(--low) + 12.6vh);transform:translateX(-50%) skewX(-5deg);font-size:min(4.5vw,2.4vh)}
+ /* Keep the lesson beside the speedometer and above the two thumb buttons. */
+ [data-district=demoDay].sideStreet #mission{
+  left:calc(50% + 48px);bottom:calc(var(--low) + 90px);
+  font-size:min(4.5vw,2.4vh,calc((100vw - 130px)/14))
+ }
+ [data-district=seriesB].sideStreet #mission,body.roadshow #mission{
+  left:calc(50% + 48px);bottom:calc(var(--low) + 90px);
+  transform:translateX(-50%) skewX(-5deg);
+  font-size:min(4.5vw,2.4vh,calc((100vw - 130px)/14));
+  width:max-content;max-width:calc(100vw - 106px - 2*var(--edge));
+  white-space:normal;text-align:center
+ }
  .sideStreet #result #replay{grid-column:2/4}
  .sideStreet #result:has(#cut[hidden]) #home{grid-column:4/6}
  .sideStreet #result .extras #playFrame{grid-column:2/6}
+}
+@media(orientation:landscape) and (max-width:1000px){
+ /* The crew count moves below Menu at this width. Pair the counts there. */
+ [data-district=demoDay] #gongCount{top:calc(var(--up) + 52px);right:calc(var(--edge) + 90px)}
+}
+@media(min-width:568px) and (max-height:510px) and (orientation:landscape){
+ [data-district=demoDay].sideStreet #mission{bottom:calc(var(--low) + 10px)}
 }
 @media(max-height:500px) and (orientation:landscape){
  .sideStreet #mission{font-size:min(2.7vw,4.4vh)}
  #gongCount{top:calc(var(--up) + 43px);font-size:15px}
 }
 
-@media(max-aspect-ratio:1/1){
- body.showmore #brief{bottom:max(calc(10.9vh + 16px),calc(var(--low) + 88px))}
-}
 @media(max-height:510px) and (orientation:landscape){
- #brief .actions .more button{min-height:min(37px,9vh)}
- #brief:has(#challenger:not([hidden])){top:46%}
+ :is(#brief,#streetBrief):has(:is(#challenger,#streetChallenger):not([hidden])){top:46%}
 }
 
 #lesson{color:var(--sun);text-decoration:none;white-space:nowrap;touch-action:manipulation}
@@ -75,7 +83,6 @@ body:is([data-state=menu],[data-state=end]) #utility #leaders{display:flex}
 }
 @media(max-width:565px){
  body[data-state=menu] #utility #leaders{padding:0 12px 0 10px;gap:5px}
- body.showmore[data-state=menu] #utility #leaders{display:none}
  #gap[data-split]{font-size:11px}
 }
 @media(max-width:359px){
@@ -89,4 +96,25 @@ body:is([data-state=menu],[data-state=end]) #utility #leaders{display:flex}
 @media (max-height:530px){
  .podium .pd-heat{min-height:32px;margin-bottom:5px;font-size:16px}
  .podium .pd-foot{display:none}
+}
+
+/* The street keeps only sound and Menu; scores and After Hours live in the menu. */
+body[data-state=menu] #utility :is(#leaders,#hours){display:none}
+@media(max-height:510px) and (orientation:landscape){
+ #streetBrief:has(#streetChallenger:not([hidden])){top:50%}
+}
+
+/* Cold Ferry Run pickup guidance: Barlow mission style and thumb-safe area. */
+body.ferryRun #mission{font:var(--sport);font-size:clamp(17px,1.8vw,30px);letter-spacing:.03em;padding:.35em .76em;box-shadow:-4px 0 var(--sun)}
+@media(max-aspect-ratio:1/1){
+ body.ferryRun #mission{
+  left:calc(50% + 48px);right:auto;bottom:calc(var(--low) + 90px);
+  transform:translateX(-50%) skewX(-5deg);
+  font-size:min(4.5vw,2.4vh,calc((100vw - 130px)/14));
+  width:max-content;max-width:calc(100vw - 106px - 2*var(--edge));
+  white-space:normal;text-align:center
+ }
+}
+@media(max-height:500px) and (orientation:landscape){
+ body.ferryRun #mission{font-size:min(2.7vw,4.4vh);max-width:calc(100vw - 2*var(--edge));white-space:normal}
 }

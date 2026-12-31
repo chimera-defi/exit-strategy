@@ -1,5 +1,11 @@
 import {fresh,step,decode,pivotAngle,RECORD_COURSE} from './sim.js'
 import {SHIFT,STEP} from './course.js'
+import {freshDemo} from './demoday.js'
+
+const PACK={old:'ES1',new:'ES5',demo:'ES7'}
+const JOIN={old:'ES2',new:'ES6',demo:'ES9'}
+const COURSE_PREFIX={ES1:'old',ES5:'new',ES7:'demo'}
+const JOIN_PREFIX={ES2:'old',ES6:'new',ES9:'demo'}
 
 const MAX_TICKS=SHIFT/STEP
 const mark=(record,course)=>{
@@ -19,14 +25,14 @@ export function pack(record,course=record?.[RECORD_COURSE]||'old'){
   if(n>=128)bytes.push(n-128&127,(n-128)>>7)
   i+=n
  }
- const prefix=course==='new'?'ES5':'ES1'
+ const prefix=PACK[course]||PACK.old
  return prefix+'-'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 }
 export function unpack(code){
  if(typeof code!=='string'||code.length>20000)return null
- const parts=/^(ES[15])-([a-zA-Z0-9_-]+)$/.exec(code)
+ const parts=/^(ES[157])-([a-zA-Z0-9_-]+)$/.exec(code)
  if(!parts)return null
- const course=parts[1]==='ES5'?'new':'old'
+ const course=COURSE_PREFIX[parts[1]]
  const input=[]
  try{
   const packed=atob(parts[2].replaceAll('-','+').replaceAll('_','/'))
@@ -45,23 +51,23 @@ export function unpack(code){
 }
 export function invite(record,tick,course=record?.[RECORD_COURSE]||'old'){
  if(!Number.isInteger(tick)||tick<0||tick>=record.length)throw RangeError('Choose a moment in the race')
- const prefix=course==='new'?'ES6':'ES2'
+ const prefix=JOIN[course]||JOIN.old
  return prefix+'-'+tick.toString(36)+'-'+pack(record,course).slice(4)
 }
 export function challenge(code){
  let join=null,body=code,course='old'
- if(typeof code==='string'&&(code.startsWith('ES2-')||code.startsWith('ES6-'))){
-  const parts=/^(ES[26])-([0-9a-z]{1,3})-([a-zA-Z0-9_-]+)$/.exec(code)
+ if(typeof code==='string'&&/^ES[269]-/.test(code)){
+  const parts=/^(ES[269])-([0-9a-z]{1,3})-([a-zA-Z0-9_-]+)$/.exec(code)
   if(!parts)return null
-  course=parts[1]==='ES6'?'new':'old'
+  course=JOIN_PREFIX[parts[1]]
   join=parseInt(parts[2],36)
   if(join.toString(36)!==parts[2])return null
-  body=(course==='new'?'ES5-':'ES1-')+parts[3]
+  body=PACK[course]+'-'+parts[3]
  }
  const record=unpack(body)
  if(!record||join!==null&&join>=record.length)return null
  course=record[RECORD_COURSE]||course
- const g=fresh(382,false,course)
+ const g=course==='demo'?freshDemo('demo'):fresh(382,false,course)
  const frames=[]
  for(const c of record){
   if(g.phase!=='run')return null

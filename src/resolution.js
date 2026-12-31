@@ -2,14 +2,14 @@ import {clamp} from './course.js'
 
 export function resolution(){
  let ceiling=1,floor=1
- let samples=0,total=0,max=0,spare=0
+ let samples=0,total=0,max=0,spare=0,light=false,recovery=0
  function clear(){
   samples=0;total=0;max=0
  }
  function fit(width,height,ratio){
   ceiling=Math.min(2,ratio,Math.sqrt(2350000/(width*height)))
   floor=Math.min(ceiling,Math.max(.54,Math.sqrt(190000/(width*height))))
-  clear();spare=0
+  clear();spare=0;light=false;recovery=0
   return ceiling
  }
  function sample(pixel,sec){
@@ -21,6 +21,12 @@ export function resolution(){
   if(++samples<12)return pixel
   const cost=(total-max)/(samples-1)
   clear()
+  // At sustained overload, skip multisampling the HDR target. Keep the
+  // light, fog and camera. Require a long recovery before restoring MSAA.
+  if(cost>25)light=true
+  if(light&&cost<17.5&&pixel>=ceiling-.018){
+   if(++recovery>=16){light=false;recovery=0}
+  }else recovery=0
   if(cost>28){
    spare=0
    return clamp(pixel*clamp(Math.sqrt(22/cost),.7,.91),floor,ceiling)
@@ -30,5 +36,5 @@ export function resolution(){
   spare=0
   return Math.min(ceiling,pixel*1.093)
  }
- return {sample,fit}
+ return {sample,fit,get light(){return light}}
 }

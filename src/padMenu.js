@@ -1,8 +1,9 @@
 import {$,show} from './ui.js'
+import {nextRide} from './results.js'
 
-const start={menu:'go',choice:'bot',end:'retry',winner:'rematch',pause:'resume',invitation:'fireJets',
- viewfinder:'printIt',raceDialog:'choosePrint',atlas:'closeMap',manifest:'tabChart'}
-const back={viewfinder:'putAway',manifest:'closePassport',atlas:'closeMap'}
+const start={menu:'streetGo',choice:'bot',end:'retry',winner:'rematch',pause:'resume',invitation:'fireJets',
+ viewfinder:'printIt',shareRide:'backToResults',highScores:'closeScores',raceDialog:'choosePrint',atlas:'closeMap',manifest:'tabChart'}
+const back={shareRide:'backToResults',highScores:'closeScores',viewfinder:'putAway',manifest:'closePassport',atlas:'closeMap'}
 const available=el=>el&&!el.disabled&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 function center(el){
@@ -10,9 +11,6 @@ function center(el){
  return {x:r.x+r.width*.5,y:r.y+r.height*.5}
 }
 function move(button,here,section){
- if(here.id==='go'&&(button==='Right'||button==='Down')&&available($('goSeriesB')))return $('goSeriesB')
- if(here.id==='goSeriesB'&&button==='Up')return $('go')
- if(['goSeriesB','goDemoDay','moreModes'].includes(here.id)&&button==='Left')return $('go')
  const step=button==='Up'||button==='Left'?-1:1
  if(here.type==='range'&&(button==='Left'||button==='Right')){
   const n=here.id==='timeline'?60:here.id==='focal'?9:4
@@ -20,7 +18,7 @@ function move(button,here,section){
   here.dispatchEvent(new Event('input',{bubbles:true}))
   return here
  }
- const list=[...section.querySelectorAll('button,summary,input[type=range]')].filter(available)
+ const list=[...section.querySelectorAll('button,summary,input[type=range],a[href]')].filter(available)
  const origin=center(here),axis=button==='Up'||button==='Down'?'y':'x'
  let choice,score=Infinity
  for(const el of list){
@@ -41,14 +39,21 @@ export function padMenu(action){
  const stop=()=>{lastButton=null;body.removeAttribute('data-pad')}
  addEventListener('keydown',stop,true)
  addEventListener('pointerdown',stop,true)
+ addEventListener('focusin',e=>{
+  if(e.target===lastButton||e.target.closest?.('dialog[open]')?.id!=='manifest')return
+  if(!e.target.matches?.('button,summary,input[type=range]'))return
+  lastButton=e.target
+  current='manifest'
+ },true)
  function command(button,game){
   const state=body.dataset.state
-  const dialog=document.querySelector('dialog[open]')
+  const dialog=document.activeElement?.closest?.('dialog[open]')||document.querySelector('dialog[open]:not(#manifest)')||document.querySelector('dialog[open]')
   if(state==='boot'||!document.hasFocus())return
   const ui=dialog?.id??(state==='film'&&!$('editing').hidden?'editing':state)
+  if(button==='pause'&&ui==='manifest')return $(state==='pause'?'closePassport':'go').click()
   if(button==='pause'&&!dialog){
    if(state==='invitation')return $('fireJets').click()
-   return action(state==='film'?'KeyP':state==='menu'||state==='choice'?'Enter':'Escape')
+   return action(state==='film'?'KeyP':state==='menu'?'KeyB':state==='choice'?'Enter':'Escape')
   }
   if(ui==='race'){
    if(game?.bay?.meeting){
@@ -64,13 +69,14 @@ export function padMenu(action){
   }
   if(ui==='invitation'&&button==='fire')return $('fireJets').click()
   if(button==='back'){
+   lastButton=null
    if(dialog){
     if(back[ui])return $(back[ui]).click()
     return dialog.close()
    }
    return action('Escape')
   }
-  if(ui==='menu'&&button==='port')return available($('worlds'))?$('worlds').click():$('moreModes').click()
+  if(ui==='manifest'&&button==='port')return $('sailHome').click()
   if(ui==='editing'&&button==='camera')return $('fromCut').click()
   if(ui==='film'&&button==='wing')return action('KeyJ')
   if(ui==='viewfinder'){
@@ -78,14 +84,17 @@ export function padMenu(action){
    if(button==='wing')return $('printNight').click()
    if(button==='fire'&&!$('takeShot').hidden)return $('takeShot').click()
   }
-  const first=ui==='film'?($('pauseCut').hidden?'repeatCut':'pauseCut'):ui==='editing'?'now':start[ui]
+  const first=ui==='end'&&game?nextRide(game)||'retry':ui==='manifest'&&available($('go'))?'go':ui==='film'?($('pauseCut').hidden?'repeatCut':'pauseCut'):ui==='editing'?'now':start[ui]
   const space=dialog??document
   if(!first)return
   let here=lastButton
   if(current!==ui||!available(here)||!space.contains(here))here=$(first)
   if(!available(here))here=[...space.querySelectorAll('button')].find(available)
   if(!here)return
-  if(button==='accept')return here.click()
+  if(button==='accept'){
+   lastButton=null
+   return here.click()
+  }
   if(!['Up','Down','Left','Right'].includes(button))return
   here=move(button,here,space)
   current=ui

@@ -25,12 +25,12 @@ export const AVENUE_TRACK=Object.freeze({
   late:['Out of runway.','The last cable car left without you. Smash things to refuel.'],
   missed:['Missed the last car.','Boost off the big ramp and steer for the moving roof. You can steer in midair.']
  },
- banner:'Series B  ·  Catch the last cable car',
+ banner:'Hire 3 · Catch the cable car',
  // [words, urgent] for the run-in to the last ramp; to is the distance left to its lip.
  finale(g,to){
   if(to>=170)return null
   if(to>=92)return ['Save boost for the last jump']
-  if(to>30)return ['Stay center  ·  Hold boost',true]
+  if(to>30)return ['Center up  ·  Hold boost',true]
   const a=g.lead,eta=Math.max(0,1024-a.s)/Math.max(22,a.v)
   const dx=carX(g.time+eta)-a.x-a.vx*.12
   const steer=Math.abs(dx)<2.4?'Steady':dx<0?'← Left':'Right →'

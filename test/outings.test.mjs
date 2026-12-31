@@ -85,3 +85,13 @@ test('playable street addresses work on a guest deep link and a ticket',()=>{
  assert.equal(arriving({route:'city',door:'sf'}),undefined)
  assert.equal(arriving(null,'#ES2-30n-vP5HKw'),undefined)
 })
+test('stand-alone pin defaults follow each pier model and connected pins keep their primary',()=>{
+ const expected={sf:'sf',undertow:'ride/money',hands:'ride/air',jin:'ride/run',fair:'ride/takeover',fetch:'ride/palace'}
+ const local=crossings(solo())
+ assert.deepEqual(Object.fromEntries(local.docks.map(d=>[d.id,d.chartId])),expected)
+ assert.equal(local.docks.find(d=>d.id==='hands').primary,'ride/bell')
+ const host={destinations:stops.map(id=>({id}))}
+ const connected=crossings(host)
+ assert.equal(connected.connected,true)
+ for(const d of connected.docks)assert.equal(d.chartId,d.primary,d.id)
+})

@@ -37,7 +37,16 @@ test('scrubbed shots carry both the original race and the chosen handoff',()=>{
  }
 })
 test('a photo of the start works, other modes still print as plain JPEGs',()=>{
- assert.deepEqual(develop(imprint(jpeg,filmStrip(fresh()),lens)).frame,fresh())
+ assert.deepEqual(develop(imprint(jpeg,'START',lens)).frame,fresh())
+ for(const course of ['old','new']){
+  const g=fresh(382,false,course)
+  for(const tick of [0,1,225]){
+   while(g.tick<tick)step(g,{boost:true})
+   const shot=develop(imprint(jpeg,filmStrip(g),lens))
+   assert.equal(shot.frame.course,course)
+   assert.deepEqual(shot.frame,g)
+  }
+ }
  for(const state of [fresh(382,true),{...fresh(),team:0},original])
   assert.equal(imprint(jpeg,filmStrip(state),lens),jpeg)
 })
