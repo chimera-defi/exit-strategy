@@ -6,13 +6,13 @@
 
 A 60-second physics chase down the hills of San Francisco: hire three cofounders, refuel by smashing things, and land a rocket-powered office chair on the last ferry before runway hits zero.
 
-This is a code-and-prompts share for the contest. It is the source tree at commit `4ae99fc` (31 Dec 2026 release, the version live now) with review notes, provenance folders and history removed.
+This is a code-and-prompts share for the contest. It is the source tree at commit `beb5681` (31 Dec 2026 release, the version live now) with review notes, provenance folders and history removed.
 
 ## Who made what
 
 - **Astra** built the game, including the original run, the 3D jump-in replay, the photo booth and the playable JPG, with a three-Astra art team, plus The Fifth Chair practice lesson.
 - **Claude** built the Series B level, the Demo Day level, the combo fix and the title menu, and directed and merged the 30 Dec shine pass.
-- **31 Dec, all three:** the 3D opening with the whale menu one tap away, Demo Day and first-ride cues, Ferry Run signs, bigger touch targets on phones, and saves that keep your best runs offline.
+- **31 Dec, all three:** the 3D opening with the whale menu one tap away, Demo Day and first-ride cues, Ferry Run signs, bigger touch targets on phones, saves that keep your best runs offline, and pasted ghost codes that start the race at once.
 - **DeepSeek** contributed studies, test drivers and independent review, and built the 30 Dec shine-pass effects: the new racer framing and hero light, race display, finish card, boost glow and cash pickups. **Devin** contributed one controller-help line and its test.
 
 ## Build and run
@@ -21,7 +21,7 @@ Requires Node.js 22 or newer.
 
 ```sh
 npm ci
-npm run build   # writes dist/index.html, byte for byte the live page (sha256 f679a946…)
+npm run build   # writes dist/index.html, byte for byte the live page (sha256 decd2c48…)
 node scripts/practice.mjs   # writes dist/fifth-chair/ (The Fifth Chair practice lesson)
 npm test        # node test runner
 npm run dev     # writes dist/studio.html

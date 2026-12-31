@@ -122,3 +122,14 @@ Use case: style-transfer. Asset type: full-bleed, horizontal illustrated loading
 The final 30 Dec polish pass added the new racer framing with a hero key, rim and close chase light; the race display with message lane, rolling valuation and hot combo tag; the finish card with a close fireworks volley, cropped team photo and readable Whale Ride link; soft billboard glows for the boost and pickups; and chunky spinning gold-coin cash pickups with warm road glow.
 
 DeepSeek built the effects. Claude directed and merged the pass.
+
+## 31 Dec release notes
+
+What changed since the 30 Dec snapshot:
+
+- The game opens on the 3D street, and a Menu button leads to the whale menu. Play goes straight into the race.
+- Demo Day is easier to learn: 3 of 8 gongs, a wider sling, on-screen hold and release cues with direction, and lifted release steering that carries briefly. Recorded runs stay on their original course.
+- First-ride signs and cues match the real controls, Captain Blue explains boost, gold ring, reward and retry, and Ferry Run has pickup, aim and landing guides.
+- Phones get bigger touch targets and clearer spacing around the thumb controls.
+- Offline scores are kept on the device, and the game says when one was not saved.
+- A pasted ghost code starts its race or takeover at once, and the ghost distance stays readable on narrow screens.

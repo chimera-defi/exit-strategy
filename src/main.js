@@ -42,6 +42,7 @@ import {pacer} from './paceCar.js'
 import {harbor} from './port.js'
 import {secondBell} from './prospectus.js'
 import {runAgain,routeOf,secondJump,sideStart,demoTake} from './takeTwo.js'
+import {ghostEntry} from './ghostRace.js'
 import {record as eightGongs,start as lastBend,lens as lastLens,heldTicks,finishShot,handoff,launchLens} from '../practice/turn.js'
 import {openingRun,bellStep} from './bellRun.js'
 import {raceLens} from './bellLens.js'
@@ -142,8 +143,7 @@ async function load(){
   last=performance.now()/1000
   render(0)
  }
- function lastCall(guest){
-  const at=lastChance(guest)
+ function lastCall(guest,at=lastChance(guest)){
   if(!at)return false
   setRival(guest)
   port.visit('rescue')
@@ -608,13 +608,24 @@ async function load(){
  $('volume').onclick=()=>volume()
  $('lens').onclick=lens
  if(recall('quiet')==='1')volume(true)
- function receiveRace(guest){
+ function receiveRace(guest,explicit=false){
   const take=demoTake(guest)
-  if(!take)return setRival(guest)
-  if(press.active||mode==='race'||mode==='choice')return
-  if($('raceDialog').open)$('raceDialog').close()
-  if(rival)setRival(null)
-  openTake(take.frame,take.whole,null)
+  if(!take&&!explicit)return setRival(guest)
+  const entry=ghostEntry(guest,take)
+  if(entry.kind==='preview'){
+   if(press.active||mode==='race'||mode==='choice')return
+   if($('raceDialog').open)$('raceDialog').close()
+   if(explicit)table.clear()
+   if(rival)setRival(null)
+   openTake(entry.frame,entry.whole,null)
+   return
+  }
+  table.clear()
+  if(mode!=='menu')title()
+  setRival(guest)
+  if(entry.kind==='save')return lastCall(guest,entry.at)
+  if(entry.kind==='jump')return start()
+  launch()
  }
  const fromHash=()=>{
   if(/^#ES[125679]-/.test(location.hash))receiveRace(challenge(location.hash.slice(1)))
